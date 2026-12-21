@@ -15,7 +15,7 @@ from helpers import sf
 
 from catalog.models import Business, Category, Product, Variant
 from orders import channels, notify
-from orders.models import MessagingContact, Order, OrderSettings, OutboundMessage
+from orders.models import MessagingContact, Order, OrderItem, OrderSettings, OutboundMessage
 
 pytestmark = pytest.mark.django_db
 
@@ -139,10 +139,10 @@ def test_owner_links_by_code_and_gets_real_messenger_alert(client, settings, cal
     assert signed(client, ev).status_code == 200
     assert MessagingContact.objects.get().external_id == "PSID1"
     notify.to_owner(biz, "New order", "Body")
-    url, kw = [c for c in log if "graph.facebook.com" in c[0]][0]
+    url, kw = [c for c in log if "graph.facebook.com" in c[0]][-1]  # the first one confirms the link
     assert url.endswith("/123/messages")
     assert kw["json"]["recipient"] == {"id": "PSID1"} and kw["params"]["access_token"] == "tok"
-    assert OutboundMessage.objects.get(channel="messenger").result == "sent"
+    assert [m.result for m in OutboundMessage.objects.filter(channel="messenger")] == ["sent", "sent"]
 
 
 def test_unlinked_person_is_not_connected_not_sent(settings, calls):
@@ -212,3 +212,28 @@ def test_order_settings_page_shows_status_and_link(client, settings, django_user
     meta_on(settings)
     page = client.get(reverse("owner:account_preferences")).content.decode()
     assert "Connected" in page and "https://m.me/123?ref=OWN" in page
+
+
+def test_connecting_sends_order_details_and_later_updates_use_the_template(client, settings, calls):
+    log, _ = calls
+    meta_on(settings)
+    biz = Business.default()
+    order = Order.objects.create(business=biz, name="Ana", phone="09171234567", fulfilment="pickup", notify_via="messenger")
+    OrderItem.objects.create(order=order, name="Bond paper", qty=2, unit_price=Decimal("10"))
+    from orders.meta_webhook import order_link_ref
+    ev = {"object": "page", "entry": [{"id": "123", "messaging": [{"sender": {"id": "P7"}, "postback": {"referral": {"ref": order_link_ref(order)}}}]}]}
+    assert signed(client, ev).status_code == 200
+    first = log[-1][1]["json"]
+    assert first["messaging_type"] == "RESPONSE" and "2 x Bond paper" in first["message"]["text"]
+    assert "Total: PHP 20.00" in first["message"]["text"]
+    MessagingContact.objects.update(last_inbound_at=timezone.now() - timedelta(hours=30))
+    notify.status_changed(order)
+    later = log[-1][1]["json"]
+    assert later["messaging_type"] == "UTILITY"
+    assert later["message"]["template"]["name"] == settings.META_UTILITY_TEMPLATE
+    values = [p["text"] for p in later["message"]["template"]["components"][0]["parameters"]]
+    assert values[0] == order.reference.replace("#", "") and order.token in values[2]
+
+
+def test_privacy_page_is_public(client):
+    assert b"Messenger" in client.get("/privacy/").content

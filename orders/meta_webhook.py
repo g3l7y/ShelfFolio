@@ -16,6 +16,7 @@ from django.http import HttpResponse, HttpResponseForbidden
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from . import notify
 from .models import MessagingContact, Order, OrderSettings
 
 log = logging.getLogger(__name__)
@@ -47,7 +48,7 @@ def _refs(event):
 
 
 def _link(channel, sender_id, ref):
-    """Connect sender_id to the owner or order the code belongs to. Returns True if it matched."""
+    """Connect sender_id to the owner or order the code belongs to. Returns the contact if it matched."""
     ref = ref.strip()
     now = timezone.now()
     if ref.upper().startswith("OWN"):
@@ -57,7 +58,7 @@ def _link(channel, sender_id, ref):
             c, _ = MessagingContact.objects.get_or_create(
                 business=s.business, channel=channel, audience="owner", external_id=sender_id, defaults={"last_inbound_at": now})
             MessagingContact.objects.filter(pk=c.pk).update(last_inbound_at=now)
-            return True
+            return c
     if ref.startswith(ORDER_PREFIX) and len(ref) > len(ORDER_PREFIX) + 8:
         order = Order.objects.filter(token__startswith=ref[len(ORDER_PREFIX):]).select_related("business").first()
         if order:
@@ -65,11 +66,11 @@ def _link(channel, sender_id, ref):
                 business=order.business, channel=channel, audience="shopper", order=order, external_id=sender_id,
                 defaults={"last_inbound_at": now})
             MessagingContact.objects.filter(pk=c.pk).update(last_inbound_at=now)
-            return True
-    return False
+            return c
+    return None
 
 
-def _handle(payload):
+def _handle(payload, request=None):
     if payload.get("object") != "page":
         return  # only Facebook Page (Messenger) events are used
     channel = "messenger"
@@ -78,9 +79,11 @@ def _handle(payload):
             sender = (event.get("sender") or {}).get("id")
             if not sender or sender == entry.get("id") or (event.get("message") or {}).get("is_echo"):
                 continue  # our own page's messages
-            linked = any(_link(channel, sender, ref) for ref in _refs(event))
-            if not linked:  # keep the 24h window fresh for people who are already linked
-                MessagingContact.objects.filter(channel=channel, external_id=sender).update(last_inbound_at=timezone.now())
+            contact = next(filter(None, (_link(channel, sender, ref) for ref in _refs(event))), None)
+            # any message from them reopens Meta's 24h window, for all their orders
+            MessagingContact.objects.filter(channel=channel, external_id=sender).update(last_inbound_at=timezone.now())
+            if contact:
+                notify.linked(contact, request)
 
 
 @csrf_exempt
@@ -95,7 +98,7 @@ def meta_webhook(request):
     if not valid_signature(request.body, request.headers.get("X-Hub-Signature-256", "")):
         return HttpResponseForbidden("Bad signature.")
     try:
-        _handle(json.loads(request.body or b"{}"))
+        _handle(json.loads(request.body or b"{}"), request)
     except Exception:  # always answer 200 so Meta does not disable the webhook; the error is logged
         log.exception("Could not process a Meta webhook event")
     return HttpResponse("ok")

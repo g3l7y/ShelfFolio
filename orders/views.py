@@ -17,6 +17,7 @@ from catalog.templatetags.shop_tags import sf_reverse
 from catalog.views import storefront
 
 from . import notify, printdocs, ratelimit, services
+from .meta_webhook import order_link_ref
 from .forms import CheckoutForm, ContactForm, DeclineForm, ShopperAddForm, TrackForm
 from .models import ContactMessage, Order, OrderItem, OrderNote, OrderSettings
 
@@ -237,7 +238,7 @@ def order_detail(request, business, token):
     ctx = {
         "order": order, "add_form": ShopperAddForm(), "decline_form": DeclineForm(),
         "order_settings": OrderSettings.for_business(business),
-        "alert_links": _alert_links(order),
+        "alert_links": _alert_links(order), "messenger_code": order_link_ref(order),
     }
     return _protect(render(request, "shop/order_detail.html", ctx))
 

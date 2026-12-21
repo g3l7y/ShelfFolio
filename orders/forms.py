@@ -109,8 +109,6 @@ class CheckoutForm(AddressFields, Honeypot):
         via = list(data.get("notify_via") or [])
         if "email" in via and not data.get("email"):
             self.add_error("email", "Enter your email, or untick Email.")
-        if "messenger" in via and not data.get("messenger"):
-            self.add_error("messenger", "Paste your Facebook profile link, or untick Messenger.")
         data["notify_via"] = via
         return data
 

@@ -58,7 +58,7 @@ You need all of these before the developer app (Part 3). Each one needs your own
    1. Your site must be online on **https** (see `docs/deployment.md`). Set `SITE_URL` in `.env`.
    2. Make up a long random phrase and put it in `.env` as `META_VERIFY_TOKEN`. Restart the site.
    3. In the app: Messenger > Webhooks. Callback URL: `https://YOUR-SITE/webhooks/meta/`. Verify token: the same phrase. Press Verify and Save.
-   4. Subscribe your Page to: **messages**, **messaging_postbacks**, **messaging_referrals**.
+   4. Run `python manage.py setup_messenger` once. It adds the Page's **Get Started** button, subscribes the Page to **messages**, **messaging_postbacks** and **messaging_referrals**, and creates the order-update template.
 7. Put everything in `.env` (see `.env.example`):
 
         META_PAGE_ACCESS_TOKEN=...
@@ -73,9 +73,10 @@ While your app is in **Development mode**, it only works for people with a role 
 To message **real shoppers**, switch the app to **Live** and get Meta's approval ("App Review") for:
 - **pages_messaging** (Messenger)
 - **pages_manage_metadata** (webhook subscription)
+- **page_utility_messaging** (order updates later than 24 hours)
 - Possibly **Advanced Access** and **business verification**, depending on what Meta asks.
 
-For each permission Meta wants a short **screencast** showing how the feature is used, a **privacy policy URL**, and a written explanation. A simple honest description works: "We send the shop owner and the customer an update about their own order, only after they message our Page." Meta decides if, and how fast, you are approved. We cannot speed it up or guarantee it. If you are refused, read the reason, fix it, and resubmit.
+For each permission Meta wants a short **screencast** showing how the feature is used, a **privacy policy URL** (the site has one at `/privacy/`), and a written explanation. A simple honest description works: "We send the shop owner and the customer an update about their own order, only after they message our Page." Meta decides if, and how fast, you are approved. We cannot speed it up or guarantee it. If you are refused, read the reason, fix it, and resubmit.
 
 If you want, ask Claude to draft the app review text and a script for the screencast.
 
@@ -83,10 +84,12 @@ If you want, ask Claude to draft the app review text and a script for the screen
 
 ## How linking works (and why)
 
-Meta only allows a Page to message someone who **messaged the Page first**, and only for **24 hours after their last message**. (Meta ended the old "message tags" for order updates in April 2026, so ShelfFolio does not try to get around this.) Because of this:
+Meta only allows a Page to message someone who **messaged the Page first**. For **24 hours after their last message** it can send any text. Later than that it only accepts a **utility message**: a template approved by Meta (`setup_messenger` creates it). Meta lists utility messages for only some countries; the Philippines is reported to be one.
 
-- **You (the owner):** in Order Settings, tick "Message me on Messenger", then tap **Tap to link your account**, press **Send** in the chat that opens. (Or send your Page the text `LINK YOURCODE`, shown on that page.) Do it from the Facebook account where you want alerts. After that, new orders message you there. If more than 24 hours pass since you last messaged your Page, Meta will not accept the alert, so ShelfFolio records "send by hand" and you still get it in the ShelfFolio inbox. Sending your Page any message (even "hi") reopens the window.
-- **Shoppers:** if they chose Messenger at checkout, their order page shows a button "Open Messenger and press Send". Once they do, updates for that order are sent there, for 24 hours after their last message. Their tracking link always works regardless.
+As soon as someone connects, the Page replies with their order's status, items and total. Later status changes are sent automatically.
+
+- **You (the owner):** in Order Settings, tick "Message me on Messenger", then tap **Tap to link your account**, press **Send** in the chat that opens. (Or send your Page the text `LINK YOURCODE`, shown on that page.) Do it from the Facebook account where you want alerts. After that, new orders message you there. More than 24 hours after you last messaged your Page, the alert goes out as the utility template.
+- **Shoppers:** if they chose Messenger at checkout, their order page shows a button "Open Messenger and press Send". Once they do, updates for that order are sent there, automatically. A shopper with an account only has to do this once. Their tracking link always works regardless.
 
 Every attempt is listed under **Messages sent outside ShelfFolio** on the order page, with Sent, Failed or Not connected, and the reason. Alerts are never reported as sent unless the provider accepted them.
 

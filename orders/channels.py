@@ -96,24 +96,38 @@ def graph_url(path):
     return f"https://graph.facebook.com/{settings.META_GRAPH_VERSION}/{path.lstrip('/')}"
 
 
+def _template(params):
+    # Meta rejects line breaks and # $ % inside template values
+    values = [" ".join(re.sub(r"[#$%]", "", str(p)).split()) for p in params]
+    return {
+        "name": settings.META_UTILITY_TEMPLATE,
+        "language": {"code": settings.META_UTILITY_LANGUAGE},
+        "components": [{"type": "body", "parameters": [{"type": "text", "text": v} for v in values]}],
+    }
+
+
 class MetaMessaging:
     """Sends one text message through the Page to a Messenger PSID."""
 
     def __init__(self, channel):
         self.channel = channel
 
-    def send(self, recipient, subject, body, last_inbound_at=None):
+    def send(self, recipient, subject, body, last_inbound_at=None, template_params=None):
         if not settings.META_PAGE_ACCESS_TOKEN:
             raise NotConnected("META_PAGE_ACCESS_TOKEN is missing in .env.")
         if not recipient:
             raise NotConnected("Not linked yet: they must send the link message to your page once.")
+        kind, message = "RESPONSE", {"text": body[:1900]}
         if last_inbound_at and timezone.now() - last_inbound_at > META_WINDOW:
-            raise NotConnected("Meta only allows a reply within 24 hours of their last message. Send it by hand.")
+            # Later than 24h Meta only takes a "utility message": a template it approved beforehand.
+            if not (template_params and settings.META_UTILITY_TEMPLATE):
+                raise NotConnected("Meta only allows a reply within 24 hours of their last message. Send it by hand.")
+            kind, message = "UTILITY", {"template": _template(template_params)}
         try:
             resp = requests.post(
                 graph_url(f"{settings.META_PAGE_ID or 'me'}/messages"),
                 params={"access_token": settings.META_PAGE_ACCESS_TOKEN},
-                json={"recipient": {"id": recipient}, "messaging_type": "RESPONSE", "message": {"text": body[:1900]}},
+                json={"recipient": {"id": recipient}, "messaging_type": kind, "message": message},
                 timeout=TIMEOUT,
             )
         except requests.RequestException as exc:

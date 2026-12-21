@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -14,6 +15,12 @@ from .forms import SignupForm, SocialSetupForm
 def landing(request):
     stores = Business.objects.filter(is_published=True).order_by("name")[:24]
     return render(request, "platform/landing.html", {"stores": stores})
+
+
+def privacy(request):
+    """Meta asks for a public privacy page before it approves Messenger."""
+    shop = Business.objects.filter(slug=settings.DEFAULT_BUSINESS_SLUG).first()
+    return render(request, "platform/privacy.html", {"contact": shop.email if shop else ""})
 
 
 @never_cache

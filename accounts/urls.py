@@ -7,6 +7,7 @@ app_name = "accounts"
 
 urlpatterns = [
     path("", views.landing, name="landing"),
+    path("privacy/", views.privacy, name="privacy"),
     path("signup/", views.signup, name="signup"),
     path("signup/setup/", views.setup, name="setup"),
     path("signup/continue/", views.continue_after_google, name="continue"),

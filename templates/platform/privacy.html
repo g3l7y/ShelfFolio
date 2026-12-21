@@ -1,0 +1,20 @@
+{% extends "platform/base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:44rem">
+  <h1 class="h3">Privacy</h1>
+  <p>ShelfFolio hosts online stores. This page says what a store keeps about you and why.</p>
+  <h2 class="h5">What we keep</h2>
+  <p>Your name, contact number, email, delivery address, orders and messages, and a Facebook profile link if you add one.
+  If you sign in with Google we get your name and email address.</p>
+  <h2 class="h5">Facebook Messenger</h2>
+  <p>Only if you message the store's Facebook Page from an order, we keep the ID Facebook gives the Page for your chat,
+  and use it to send updates about your orders. We do not use it for advertising.</p>
+  <h2 class="h5">Who sees it</h2>
+  <p>The store you order from. Services that run the site (hosting, database, email, text and Messenger delivery)
+  handle it only to do that job. We do not sell it.</p>
+  <h2 class="h5">Deleting your data</h2>
+  <p>Ask us to delete your account, orders or Messenger connection
+  {% if contact %}by writing to <a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}by contacting the store{% endif %}.</p>
+</div>
+{% endblock %}
