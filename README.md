@@ -163,9 +163,9 @@ After pulling these changes run `python manage.py migrate` once.
 
 - **Email** is fully built. In development it prints in the terminal. For real emails set the `EMAIL_*`,
   `DEFAULT_FROM_EMAIL` and `SITE_URL` values in `.env` (see `.env.example`).
-- **Text messages (Semaphore), Messenger (Meta)** are real senders (`orders/channels.py`) that
-  work once their keys are in `.env`. Without keys, or before a person has linked their chat, the attempt is
-  recorded as "Not connected" on the order and the owner sees tap-to-open links (call, text, email, m.me).. Step-by-step setup for you: `docs/messaging-setup.md`. Test keys with
+- **Messenger (Meta)** is a real sender (`orders/channels.py`) that
+  works once its keys are in `.env`. ShelfFolio sends no paid text messages. Without keys, or before a person has linked their chat, the attempt is
+  recorded as "Not connected" on the order and the owner sees tap-to-open links (call, text, email, m.me). Step-by-step setup for you: `docs/messaging-setup.md`. Test keys with
   `python manage.py check_messaging`.
 - Public forms (checkout, contact, order lookup) have a hidden trap field and per-visitor hourly limits
   (`orders/ratelimit.py`).

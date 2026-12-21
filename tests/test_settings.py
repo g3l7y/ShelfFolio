@@ -27,6 +27,14 @@ def store():
 
 
 @pytest.fixture
+def outside_calls(monkeypatch):
+    """Records any paid or outside HTTP call. Texting was removed, so there should be none."""
+    sent = []
+    monkeypatch.setattr(requests, "post", lambda url, **kw: sent.append(url))
+    return sent
+
+
+@pytest.fixture
 def texts(settings, monkeypatch):
     """Texting connected for real (Semaphore) but the HTTP call is captured, never made."""
     settings.SMS_PROVIDER, settings.SEMAPHORE_API_KEY = "semaphore", "test-key"
@@ -151,16 +159,15 @@ def test_wrong_current_password_is_limited(client, mia):
 # ---------------------------------------------------------------- email (code to the contact number)
 
 
-def start_email_change(client, texts=None):
+def start_email_change(client):
     mail.outbox.clear()
     act(client, "email_send")
     assert mail.outbox[-1].to == ["mia@example.com"]  # emailed to the CURRENT email
     return last_email_code()
 
 
-def test_email_change_full_flow(client, mia, texts):
+def test_email_change_full_flow(client, mia):
     code = start_email_change(client)
-    assert not texts  # no text message is sent for this code
     page = client.get(sf("customer_credentials")).content.decode()
     assert 'name="new_email"' not in page and "your current email" in page
     act(client, "email_save", new_email="new@example.com")
@@ -224,28 +231,10 @@ def test_new_code_replaces_old_and_resend_is_rate_limited(client, mia):
     assert "Too many codes" in r.content.decode()
 
 
-def test_email_change_code_does_not_need_texting(client, mia, settings):
-    settings.SMS_PROVIDER = "none"
-    act(client, "email_send")
-    assert VerificationCode.objects.count() == 1 and mail.outbox
-
-
-def test_new_number_text_not_connected_is_never_faked(client, mia, settings):
-    settings.SMS_PROVIDER, settings.DEBUG = "none", False
-    result = credentials.send_sms("0918 555 0000", "hi")
-    assert not result and "not available" in result.message
-
-
-def test_texting_not_connected_in_development_prints_the_message(settings, capsys):
-    settings.SMS_PROVIDER, settings.DEBUG = "none", True
-    result = credentials.send_sms("0918 555 0000", "hi")
-    assert result.ok and result.dev and "DEV ONLY" in capsys.readouterr().out
-
-
 # ---------------------------------------------------------------- contact number (code to the email)
 
 
-def test_phone_change_full_flow(client, mia, texts):
+def test_phone_change_full_flow(client, mia, outside_calls):
     mail.outbox.clear()
     act(client, "phone_send")
     assert mail.outbox[-1].to == ["mia@example.com"]
@@ -254,10 +243,11 @@ def test_phone_change_full_flow(client, mia, texts):
     act(client, "phone_save", new_phone="0918 555 0000")
     assert Customer.objects.get(pk=mia.pk).phone == "0917 123 4567"
     act(client, "phone_verify", code=code)
-    texts.clear()
+    mail.outbox.clear()
     act(client, "phone_save", new_phone="0918 555 0000")
     assert Customer.objects.get(pk=mia.pk).phone == "0918 555 0000"
-    assert texts and texts[-1]["number"] == "639185550000" and "now the contact number" in texts[-1]["message"]
+    assert not outside_calls
+    assert any(m.to == ["mia@example.com"] and "contact number was changed" in m.subject for m in mail.outbox)
     assert CredentialChange.objects.get(kind="phone").old_value == "0917 123 4567"
 
 
@@ -415,8 +405,7 @@ def test_changed_credentials_work_everywhere_at_once(client, store, mia):
     mail.outbox.clear()
     notify.status_changed(order)
     assert mail.outbox[-1].to == ["newmia@example.com"]  # ...but messages go to the new address
-    sms = OutboundMessage.objects.filter(channel="sms").first()
-    assert sms.recipient == "0918 555 0000"
+    assert not OutboundMessage.objects.filter(channel="sms").exists()
     # an address typed on purpose for someone else is left alone
     gift = Order.objects.create(business=store, customer=mia, name="Gift", phone="0999 111 2222", email="friend@example.com",
                                 fulfilment="pickup", notify_via="email")
@@ -454,8 +443,9 @@ def reverse_owner_logout():
 
 def test_preferences_page_lists_the_switches(client, mia):
     html = client.get(sf("customer_preferences")).content.decode()
-    for text in ("Order updates by email", "Order updates by text message", "Promotions and new products"):
+    for text in ("Order updates by email", "Promotions and new products"):
         assert text in html
+    assert "text message" not in html
     assert "Messenger" not in html.split("sf-pref-list")[1].split("</ul>")[0]  # hidden until Messenger is connected
     assert "Save preferences" in html and "<noscript>" in html  # only needed without JavaScript
 
@@ -465,11 +455,12 @@ def toggle(client, name, value):
 
 
 def test_each_switch_saves_immediately(client, mia):
-    r = toggle(client, "pref_order_sms", "off")
-    assert r.json() == {"ok": True, "name": "pref_order_sms", "on": False}
-    assert Customer.objects.get(pk=mia.pk).pref_order_sms is False
-    toggle(client, "pref_order_sms", "on")
-    assert Customer.objects.get(pk=mia.pk).pref_order_sms is True
+    r = toggle(client, "pref_order_email", "off")
+    assert r.json() == {"ok": True, "name": "pref_order_email", "on": False}
+    assert Customer.objects.get(pk=mia.pk).pref_order_email is False
+    toggle(client, "pref_order_email", "on")
+    assert Customer.objects.get(pk=mia.pk).pref_order_email is True
+    assert toggle(client, "pref_order_sms", "off").status_code == 400  # texting was removed
     assert toggle(client, "is_active", "off").status_code == 400  # only real preferences can be set
     assert toggle(client, "pref_order_messenger", "off").status_code == 400  # Messenger not connected
     assert Customer.objects.get(pk=mia.pk).is_active
@@ -479,7 +470,7 @@ def test_preferences_without_javascript(client, mia):
     r = client.post(sf("customer_preferences"), {"pref_news": "on"})
     assert r.status_code == 302
     mia.refresh_from_db()
-    assert (mia.pref_news, mia.pref_order_email, mia.pref_order_sms) == (True, False, False)
+    assert (mia.pref_news, mia.pref_order_email, mia.pref_order_sms) == (True, False, True)
 
 
 def test_messenger_switch_appears_when_connected(client, mia, settings):
@@ -493,21 +484,16 @@ def make_order(store, customer, via="email,sms"):
                                 fulfilment="pickup", notify_via=via)
 
 
-def test_order_emails_follow_the_preference(client, store, mia, texts):
+def test_order_emails_follow_the_preference(client, store, mia, outside_calls):
     order = make_order(store, mia)
     mail.outbox.clear()
     notify.status_changed(order)
-    assert len(mail.outbox) == 1 and texts  # on: both go out
-    texts.clear(); mail.outbox.clear()
+    assert len(mail.outbox) == 1
+    mail.outbox.clear()
     toggle(client, "pref_order_email", "off")
-    order = Order.objects.get(pk=order.pk)
-    notify.status_changed(order)  # takes effect at once, also for this order that already exists
-    assert not mail.outbox and texts
-    texts.clear()
-    toggle(client, "pref_order_sms", "off")
-    notify.status_changed(Order.objects.get(pk=order.pk))
-    assert not mail.outbox and not texts
-    assert mia.notifications.count() >= 3  # the bell in the store header still shows them
+    notify.status_changed(Order.objects.get(pk=order.pk))  # takes effect at once, also for this order that already exists
+    assert not mail.outbox and not outside_calls
+    assert mia.notifications.count() >= 2  # the bell in the store header still shows them
 
 
 def test_guest_orders_are_not_affected(store):

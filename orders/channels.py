@@ -1,4 +1,4 @@
-"""Real senders for text messages (Semaphore) and Messenger (Meta Graph API).
+"""Real sender for Messenger (Meta Graph API).
 
 Each provider has `.send(recipient, subject, body)`. It raises `NotConnected` when keys are
 missing or the person cannot be reached yet, and any other exception when the provider refused
@@ -31,7 +31,7 @@ class ProviderError(Exception):
 
 def _clean_error(text):
     """Keep provider errors short and make sure no key slips into the log."""
-    for secret in (settings.SEMAPHORE_API_KEY, settings.META_PAGE_ACCESS_TOKEN, settings.META_APP_SECRET):
+    for secret in (settings.META_PAGE_ACCESS_TOKEN, settings.META_APP_SECRET):
         if secret:
             text = text.replace(secret, "***")
     return text[:250]
@@ -40,53 +40,6 @@ def _clean_error(text):
 class NoProvider:
     def send(self, recipient, subject, body, **_):
         raise NotConnected("No provider is connected for this channel yet.")
-
-
-# ----------------------------------------------------------------------------- SMS
-
-
-def normalize_ph_number(raw):
-    """09171234567, +63 917 123 4567 and 9171234567 all become 639171234567. None if not a PH mobile."""
-    digits = re.sub(r"\D", "", raw or "")
-    if digits.startswith("63") and len(digits) == 12:
-        pass
-    elif digits.startswith("09") and len(digits) == 11:
-        digits = "63" + digits[1:]
-    elif digits.startswith("9") and len(digits) == 10:
-        digits = "63" + digits
-    else:
-        return None
-    return digits
-
-
-class SemaphoreSMS:
-    """https://semaphore.co/docs : POST /api/v4/messages (Philippine numbers, paid credits)."""
-
-    url = "https://api.semaphore.co/api/v4/messages"
-    ok_statuses = {"pending", "queued", "sent"}
-
-    def send(self, recipient, subject, body):
-        if not settings.SEMAPHORE_API_KEY:
-            raise NotConnected("SEMAPHORE_API_KEY is missing in .env.")
-        number = normalize_ph_number(recipient)
-        if not number:
-            raise ProviderError("Not a Philippine mobile number (use 09xx xxx xxxx).")
-        data = {"apikey": settings.SEMAPHORE_API_KEY, "number": number, "message": body}
-        if settings.SEMAPHORE_SENDER_NAME:
-            data["sendername"] = settings.SEMAPHORE_SENDER_NAME
-        try:
-            resp = requests.post(self.url, data=data, timeout=TIMEOUT)
-        except requests.RequestException as exc:
-            raise ProviderError(_clean_error(f"Could not reach Semaphore: {exc}")) from None
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = None
-        if resp.status_code == 200 and isinstance(payload, list) and payload:
-            if str(payload[0].get("status", "")).lower() in self.ok_statuses:
-                return
-            raise ProviderError(_clean_error(f"Semaphore status: {payload[0].get('status')}"))
-        raise ProviderError(_clean_error(f"Semaphore refused ({resp.status_code}): {payload or resp.text}"))
 
 
 # ----------------------------------------------------------------------------- Meta
@@ -143,16 +96,12 @@ class MetaMessaging:
 
 
 PROVIDERS = {
-    "sms": {"none": NoProvider(), "semaphore": SemaphoreSMS()},
     "messenger": {"none": NoProvider(), "meta": MetaMessaging("messenger")},
 }
 
 
 def provider_for(channel):
-    if channel == "sms":
-        name = settings.SMS_PROVIDER
-    else:
-        name = "meta" if settings.META_PAGE_ACCESS_TOKEN else "none"
+    name = "meta" if settings.META_PAGE_ACCESS_TOKEN else "none"
     return PROVIDERS[channel].get(name, PROVIDERS[channel]["none"])
 
 
@@ -161,12 +110,6 @@ def provider_for(channel):
 
 def status(channel):
     """(state, text) where state is 'connected', 'partial' or 'off'. Reads only real config."""
-    if channel == "sms":
-        if settings.SMS_PROVIDER == "semaphore" and settings.SEMAPHORE_API_KEY:
-            return "connected", "Connected: Semaphore key found in .env. Texts are sent for real (each uses Semaphore credits)."
-        if settings.SMS_PROVIDER == "semaphore":
-            return "off", "Not connected: SMS_PROVIDER is semaphore but SEMAPHORE_API_KEY is empty."
-        return "off", "Not connected: needs a Semaphore account (see docs/messaging-setup.md). Until then you get a tap-to-text link."
     nice = "Messenger"
     if not settings.META_PAGE_ACCESS_TOKEN:
         return "off", f"Not connected: needs a Meta app and page token (see docs/messaging-setup.md). Until then you get a tap-to-open {nice} link."

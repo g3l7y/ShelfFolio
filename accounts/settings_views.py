@@ -218,12 +218,10 @@ def account_credentials(request):
             return failed("phone_new")
         creds.use_code(row)
         way = creds.change_phone(business, form.cleaned_data["new_phone"])
-        if way == "sms":
-            messages.success(request, "Your contact number was changed. We texted the new number to tell them.")
-        elif way == "email":
-            messages.success(request, "Your contact number was changed. Text messages are not available right now, so we told you by email instead.")
+        if way == "email":
+            messages.success(request, "Your contact number was changed. We emailed you to confirm it.")
         else:
-            messages.warning(request, "Your contact number was changed, but we could not send a message about it (text and email were both unavailable).")
+            messages.warning(request, "Your contact number was changed, but we could not email you about it.")
         return redirect(finished)
 
     if action in ("password_save", "forgot_save"):
@@ -269,10 +267,8 @@ def account_preferences(request):
             shop_form.save()
             messages.success(request, "Preferences saved.")
             return redirect("owner:account_preferences")
-    sms = channels.status("sms")
     rows = [
         (form["notify_email"], form["notify_email_to"], channels.email_status(), None, False),
-        (form["notify_sms"], form["notify_sms_to"], sms, None, False),
     ]
     if channels.meta_configured():  # the Meta (Page + developer app) rows only show when you set them up
         msg = channels.status("messenger")

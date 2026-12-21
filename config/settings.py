@@ -238,13 +238,9 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ShelfFolio <no-reply@localhost>")
 # The public address of the site, used in links inside emails sent when nobody is browsing.
 SITE_URL = env("SITE_URL", default="")
-# Text messages and Messenger need accounts with outside providers. Until those are set
-# up, these stay "none" and ShelfFolio records the message and shows a click-to-send link instead.
-SMS_PROVIDER = env("SMS_PROVIDER", default="none")
+# Messenger needs an account with Meta. Until it is set
+# up, ShelfFolio records the message and shows a click-to-send link instead.
 META_PAGE_ACCESS_TOKEN = env("META_PAGE_ACCESS_TOKEN", default="")
-# SMS (SMS_PROVIDER=semaphore): https://semaphore.co
-SEMAPHORE_API_KEY = env("SEMAPHORE_API_KEY", default="")
-SEMAPHORE_SENDER_NAME = env("SEMAPHORE_SENDER_NAME", default="")  # optional, must be approved by Semaphore
 # Messenger (Meta Graph API). The webhook needs the app secret and verify token.
 META_PAGE_ID = env("META_PAGE_ID", default="")
 META_APP_SECRET = env("META_APP_SECRET", default="")

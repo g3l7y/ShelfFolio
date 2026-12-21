@@ -85,13 +85,12 @@ def test_guest_can_check_out_without_account(client, item):
 def test_new_order_reaches_owner_inbox_and_email(client, item):
     s = OrderSettings.for_business(Business.default())
     s.notify_email, s.notify_email_to = True, "owner@example.com"
-    s.notify_sms, s.notify_sms_to = True, "09171234567"
+    s.notify_sms, s.notify_sms_to = True, "09171234567"  # left over from before texting was removed
     s.save()
     order = make_order(client, item)
     assert OwnerNotification.objects.filter(title__contains=order.reference).exists()
     assert any(m.to == ["owner@example.com"] for m in mail.outbox)
-    sms = OutboundMessage.objects.get(channel="sms")
-    assert sms.result == "not_connected"  # honest: no SMS account is connected
+    assert not OutboundMessage.objects.filter(channel="sms").exists()
 
 
 def test_shopper_chooses_email_and_gets_it(client, item):

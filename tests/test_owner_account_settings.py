@@ -261,7 +261,7 @@ def test_codes_expire_die_after_five_wrong_tries_and_are_rate_limited(client, ow
 # ----------------------------------------------------------------------------- contact number
 
 
-def test_phone_change_emails_the_code_then_tells_the_new_number_by_email_when_sms_is_off(client, owner):
+def test_phone_change_emails_the_code_then_tells_the_owner_by_email(client, owner):
     post(client, "phone_send")
     assert mail.outbox[0].to == ["tomas@example.com"]
     post(client, "phone_verify", code=last_code())
@@ -270,21 +270,7 @@ def test_phone_change_emails_the_code_then_tells_the_new_number_by_email_when_sm
     owner.refresh_from_db()
     assert owner.contact_number == "0918 333 4444"
     assert owner.credential_changes.get(kind="phone").old_value == "0917 111 2222"
-    assert "contact number was changed" in mail.outbox[-1].subject.lower()  # SMS is not connected: told by email
-
-
-def test_phone_change_texts_the_new_number_when_sms_works(client, owner, monkeypatch):
-    from orders import channels
-
-    sent = []
-
-    class Fake:
-        def send(self, to, subject, body, **kw):
-            sent.append((to, body))
-
-    monkeypatch.setattr(channels, "provider_for", lambda name: Fake())
-    assert creds.change_phone(owner, "0918 333 4444") == "sms"
-    assert sent and sent[0][0] == "0918 333 4444"
+    assert "contact number was changed" in mail.outbox[-1].subject.lower()
 
 
 def test_phone_must_be_valid_and_new(client, owner):

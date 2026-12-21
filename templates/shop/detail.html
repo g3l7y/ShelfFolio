@@ -85,7 +85,7 @@
       {% endif %}
       <ul class="sf-assure">
         <li>Prices may change. Please confirm with the store.</li>
-        {% if business.contact_number %}<li>Questions? Call {{ business.contact_number }}</li>{% endif %}
+        {% if business.contact_number %}<li>Questions? Contact us at <a href="tel:{{ business.contact_number|cut:' '|cut:'-' }}">{{ business.contact_number }}</a></li>{% endif %}
       </ul>
     </div>
   </div>

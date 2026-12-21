@@ -73,8 +73,6 @@ class Business(models.Model):
     def contact_links(self):
         """(label, url) pairs for the contact buttons on the storefront, only for what is filled in."""
         links = []
-        if self.contact_number:
-            links.append(("Call", "tel:" + re.sub(r"[^\d+]", "", self.contact_number)))
         if self.email:
             links.append(("Email", f"mailto:{self.email}"))
         from accounts import handles
@@ -86,8 +84,8 @@ class Business(models.Model):
 
     @property
     def social_links(self):
-        """The contact buttons other than phone and email (those show as plain links in the footer)."""
-        return [link for link in self.contact_links if link[0] not in ("Call", "Email")]
+        """The contact buttons other than email (phone and email show as plain links in the footer)."""
+        return [link for link in self.contact_links if link[0] != "Email"]
 
     @property
     def type_label(self):

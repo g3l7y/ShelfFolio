@@ -80,7 +80,7 @@ class CheckoutForm(AddressFields, Honeypot):
         from . import channels
 
         if not channels.meta_configured():  # automatic Messenger is optional and off
-            self.fields["notify_via"].choices = [c for c in self.fields["notify_via"].choices if c[0] in ("email", "sms")]
+            self.fields["notify_via"].choices = [c for c in self.fields["notify_via"].choices if c[0] == "email"]
 
     def clean_phone(self):
         return clean_phone(self.cleaned_data["phone"])
@@ -199,7 +199,7 @@ class OwnerItemForm(forms.Form):
 class OrderSettingsForm(forms.ModelForm):
     class Meta:
         model = OrderSettings
-        exclude = ["business"]
+        exclude = ["business", "notify_sms", "notify_sms_to"]  # texting was removed; old columns stay unused
         labels = {
             "allow_pickup": "Allow pickup",
             "allow_delivery": "Allow delivery",
@@ -220,8 +220,6 @@ class OrderSettingsForm(forms.ModelForm):
             "outside_pay_note": "Note to shoppers about payment (optional)",
             "notify_email": "Email me about orders",
             "notify_email_to": "Email address",
-            "notify_sms": "Text me about orders",
-            "notify_sms_to": "Mobile number",
             "notify_messenger": "Message me on Messenger",
             "messenger_handle": "Facebook / Messenger name",
         }
@@ -268,7 +266,6 @@ class OrderSettingsForm(forms.ModelForm):
             raise forms.ValidationError("Turn on pickup, delivery, or both.")
         for flag, field, label in [x for x in (
             ("notify_email", "notify_email_to", "an email address"),
-            ("notify_sms", "notify_sms_to", "a mobile number"),
             ("notify_messenger", "messenger_handle", "your Messenger name"),
         ) if x[0] in self.fields]:
             if data.get(flag) and not data.get(field):

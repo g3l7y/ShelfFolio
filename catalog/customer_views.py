@@ -221,13 +221,13 @@ def _unlock_clear(request, customer, what):
 
 
 def _flash_result(request, result, ok_text=""):
-    """Show a Result as a message. A development-only code is flagged so nobody thinks it was texted."""
+    """Show a Result as a message. A development-only code is flagged so nobody thinks it was sent."""
     if not result.ok:
         messages.error(request, result.message)
         return False
     text = result.message or ok_text
     if result.dev:
-        text += " (Development only: texting is not connected, so the code was printed in the server window, not sent.)"
+        text += " (Development only: email is not connected, so the code was printed in the server window, not sent.)"
     messages.success(request, text)
     return True
 
@@ -366,13 +366,8 @@ def customer_credentials(request, business):
         if not form.is_valid():
             return failed("phone_new")
         credentials.use_code(row)
-        told = credentials.change_phone(customer, form.cleaned_data["new_phone"])
-        if told and not told.dev:
-            messages.success(request, "Your contact number was changed. We texted the new number to tell them.")
-        elif told:
-            messages.success(request, "Your contact number was changed. (Development only: texting is not connected, so the message was printed in the server window.)")
-        else:
-            messages.warning(request, "Your contact number was changed, but we could not text the new number: " + told.message)
+        credentials.change_phone(customer, form.cleaned_data["new_phone"])
+        messages.success(request, "Your contact number was changed.")
         return redirect(finished)
 
     if action == "password_save":
@@ -475,7 +470,6 @@ def customer_forgot(request, business):
 # (field, title, description). Messenger only appears when the store has Messenger connected.
 PREFERENCES = [
     ("pref_order_email", "Order updates by email", "Emails when your order is received, ready to confirm, packed or on its way."),
-    ("pref_order_sms", "Order updates by text message", "Texts about your orders, sent to your contact number."),
     ("pref_order_messenger", "Order updates on Facebook Messenger", "Order updates sent to your Messenger."),
     ("pref_news", "Promotions and new products", "Emails about sales, promos and new items in the store."),
 ]

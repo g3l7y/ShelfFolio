@@ -1,45 +1,22 @@
-# Setting up order alerts: text messages and Messenger
+# Setting up order alerts: Messenger
 
-ShelfFolio can alert you (and your shoppers) by **text message (SMS)**, and **Facebook Messenger**. The code is finished and sends for real. It only needs accounts and keys that **only you can create**, because they need your own identity, phone number and payment details. Nothing is sent, or pretended to be sent, until the keys are in `.env`.
+ShelfFolio can alert you (and your shoppers) on **Facebook Messenger**. The code is finished and sends for real. It only needs accounts and keys that **only you can create**, because they need your own identity and phone number. Nothing is sent, or pretended to be sent, until the keys are in `.env`.
 
-Until you add keys, nothing breaks: new orders still land in your ShelfFolio inbox, and each order shows tap-to-open links (Text, Messenger) so you can reach the shopper by hand.
+Until you add keys, nothing breaks: new orders still land in your ShelfFolio inbox, and each order shows tap-to-open links (Call, Text, Messenger) that use your own phone so you can reach the shopper by hand.
 
 After adding keys, restart the site and run:
 
     python manage.py check_messaging
 
-It asks Semaphore and Meta whether your keys really work, and sends nothing to customers. The **Order Settings** page then shows a green **Connected** badge for each channel that has its keys.
+It asks Meta whether your keys really work, and sends nothing to customers. The **Order Settings** page then shows a green **Connected** badge once Messenger has its keys.
 
-Meta app review (Part 3) is decided by Meta, not by us. It can take days or weeks, and it can be refused. Part 1 (texts) does not depend on Meta, so do it first.
-
----
-
-## Part 1. Text messages with Semaphore (Philippines)
-
-Semaphore is a Philippine SMS service with a simple API and pay-as-you-go credits (one credit is about one 160-character text). Check the current prices on semaphore.co before you top up.
-
-1. Go to **semaphore.co** and press **Sign up**. Use your own email and mobile number.
-2. Log in, open **Billing** (or **Buy Credits**) and buy a small amount of credits to start. This needs your own payment method.
-3. Open **API** in the menu and copy your **API key**.
-4. **Sender name.** Semaphore needs a sender name to send. If your account has a default one, you can skip this. If texts fail with a sender name error, register a sender name in your Semaphore account and wait for them to approve it, then put it in `SEMAPHORE_SENDER_NAME`.
-5. Put these in your `.env`:
-
-        SMS_PROVIDER=semaphore
-        SEMAPHORE_API_KEY=paste-your-key-here
-        SEMAPHORE_SENDER_NAME=            # only if Semaphore told you to
-
-6. Restart ShelfFolio. In **Order Settings** tick "Text me about orders", enter your 09xx mobile number and Save. Place a test order. Check `check_messaging` shows your credit balance.
-
-Good to know:
-- Texts to shoppers only go out when the shopper ticked "Text message" at checkout.
-- A message that starts with the word "TEST" is silently not sent by Semaphore.
-- If your credits run out, the order still works. The message is recorded as **Failed** on the order page, with the reason.
+Meta app review (Part 2) is decided by Meta, not by us. It can take days or weeks, and it can be refused.
 
 ---
 
-## Part 2. Accounts you need for Meta (Facebook)
+## Part 1. Accounts you need for Meta (Facebook)
 
-You need all of these before the developer app (Part 3). Each one needs your own login and identity.
+You need all of these before the developer app (Part 2). Each one needs your own login and identity.
 
 1. **A personal Facebook account** (your own). Meta requires a real person to own business tools.
 2. **A Facebook Page for your shop** (facebook.com/pages/create). This is the "face" that sends the alerts. Name it after your store. Customers will see messages as coming from this Page.
@@ -47,7 +24,7 @@ You need all of these before the developer app (Part 3). Each one needs your own
 
 ---
 
-## Part 3. The Meta developer app (Messenger)
+## Part 2. The Meta developer app (Messenger)
 
 1. Go to **developers.facebook.com** with your personal Facebook login and register as a developer.
 2. **My Apps > Create App.** Choose the use case for **messaging / "Engage with customers on Messenger"**. Attach your Business portfolio when asked. Name the app, for example "My Shop Alerts".
@@ -95,7 +72,6 @@ Every attempt is listed under **Messages sent outside ShelfFolio** on the order 
 
 ## Quick checklist
 
-- [ ] Semaphore account, credits, API key, in `.env`
 - [ ] Facebook Page, Business portfolio
 - [ ] Developer app, App Secret, Page token, Page ID, verify token in `.env`
 - [ ] Webhook set to `https://YOUR-SITE/webhooks/meta/` and subscribed

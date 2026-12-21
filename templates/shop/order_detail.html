@@ -81,7 +81,7 @@
   <h2>Your Details</h2>
   <p class="mb-1"><strong>{{ order.name }}</strong><br>{{ order.phone }}{% if order.email %}<br>{{ order.email }}{% endif %}</p>
   {% if not order.is_pickup %}<p class="small mb-2">Deliver to: {{ order.address_line }}</p>{% else %}<p class="small mb-2"><strong>Pick up at:</strong> {% if order_settings.pickup_address %}{{ order_settings.pickup_address }}{% else %}the store will tell you where{% endif %}{% if order_settings.pickup_hours %}<br>Hours: {{ order_settings.pickup_hours }}{% endif %}{% if order_settings.pickup_notes %}<br>{{ order_settings.pickup_notes }}{% endif %}</p>{% endif %}
-  <p class="small text-muted">Questions? {% if business.contact_number %}Call {{ business.contact_number }} or {% endif %}<a href="{% sfurl 'contact' %}">message the owner</a>.</p>
+  <p class="small text-muted">Questions? {% if business.contact_number %}Contact us at <a href="tel:{{ business.contact_number|cut:' '|cut:'-' }}">{{ business.contact_number }}</a> or {% endif %}<a href="{% sfurl 'contact' %}">message the owner</a>.</p>
   {% if order.shopper_can_cancel %}
   <details><summary class="text-danger">Cancel this order</summary>
     <form method="post" action="{% sfurl 'order_cancel' order.token %}" class="mt-2">{% csrf_token %}

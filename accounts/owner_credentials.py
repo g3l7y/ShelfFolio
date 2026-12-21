@@ -217,46 +217,21 @@ def change_email(business, new):
     return told_new
 
 
-def _text_new_number(phone, text):
-    """Text the new number when SMS is connected. Returns True if sent, False when it is not available."""
-    from orders import channels
-
-    try:
-        channels.provider_for("sms").send(phone, "", text)
-    except channels.NotConnected:
-        return False
-    except Exception as exc:  # noqa: BLE001 - a provider problem must not break the change
-        log.warning("SMS to %s failed: %s", phone, exc)
-        return False
-    return True
-
-
 def change_phone(business, new):
-    """Switch the contact number, then tell the NEW number by text if texting is available,
-    otherwise by email. Returns "sms" or "email" (or "" when neither could be sent)."""
+    """Switch the contact number, then tell the owner by email.
+    Returns "email" (or "" when it could not be sent)."""
     old = business.contact_number
     with transaction.atomic():
         _record(business, K.PHONE, old)
         business.contact_number = new
         business.save(update_fields=["contact_number"])
-    note = f"ShelfFolio: this number is now the contact number of your account for {business.name}. If this was not you, contact ShelfFolio."
-    if _text_new_number(new, note):
-        way = "sms"
-    else:
-        to = current_email(business)
-        way = "email" if to and send_email(
-            to, "[ShelfFolio] Your contact number was changed",
-            f"Hello,\n\nThe contact number of your ShelfFolio account for {business.name} is now {new}. "
-            "We could not text the new number, so we are telling you here instead.\n\n"
-            "If this was not you, change your password and contact ShelfFolio.",
-        ) else ""
-    if way == "sms":
-        _tell_owner(
-            business, "Your contact number was changed",
-            f"Hello,\n\nThe contact number of your ShelfFolio account for {business.name} was changed. "
-            "If this was not you, change your password and contact ShelfFolio.",
-        )
-    return way
+    to = current_email(business)
+    sent = to and send_email(
+        to, "[ShelfFolio] Your contact number was changed",
+        f"Hello,\n\nThe contact number of your ShelfFolio account for {business.name} is now {new}.\n\n"
+        "If this was not you, change your password and contact ShelfFolio.",
+    )
+    return "email" if sent else ""
 
 
 @transaction.atomic

@@ -1,4 +1,4 @@
-"""SMS (Semaphore) and Messenger (Meta) alerts: real requests are built correctly,
+"""Messenger (Meta) alerts: real requests are built correctly,
 refusals are recorded honestly, the webhook is signed, and nothing is faked."""
 
 import hashlib
@@ -33,8 +33,7 @@ class FakeResp:
 @pytest.fixture(autouse=True)
 def _clear(settings):
     cache.clear()
-    settings.SMS_PROVIDER = "none"
-    for k in ("SEMAPHORE_API_KEY", "META_PAGE_ACCESS_TOKEN", "META_PAGE_ID", "META_APP_SECRET", "META_VERIFY_TOKEN"):
+    for k in ("META_PAGE_ACCESS_TOKEN", "META_PAGE_ID", "META_APP_SECRET", "META_VERIFY_TOKEN"):
         setattr(settings, k, "")
 
 
@@ -51,48 +50,8 @@ def calls(monkeypatch):
     return log, post
 
 
-def test_phone_numbers_become_semaphore_format():
-    for raw in ("0917 123 4567", "+63 917 123 4567", "9171234567", "639171234567"):
-        assert channels.normalize_ph_number(raw) == "639171234567"
-    assert channels.normalize_ph_number("12345") is None
-
-
-def test_sms_sends_for_real_with_key(settings, calls):
-    log, _ = calls
-    settings.SMS_PROVIDER, settings.SEMAPHORE_API_KEY = "semaphore", "k3y"
-    biz = Business.default()
-    notify._send(biz, None, "owner", "sms", "09171234567", "s", "Hello")
-    url, kw = log[0]
-    assert url == "https://api.semaphore.co/api/v4/messages"
-    assert kw["data"]["number"] == "639171234567" and kw["data"]["apikey"] == "k3y" and kw["data"]["message"] == "Hello"
-    assert OutboundMessage.objects.get().result == "sent"
-
-
-def test_sms_refusal_is_failed_and_key_never_stored(settings, calls):
-    log, post = calls
-    settings.SMS_PROVIDER, settings.SEMAPHORE_API_KEY = "semaphore", "k3y"
-    post.response = FakeResp(403, {"apikey": ["Invalid k3y"]})
-    notify._send(Business.default(), None, "owner", "sms", "09171234567", "s", "Hello")
-    m = OutboundMessage.objects.get()
-    assert m.result == "failed" and "k3y" not in m.detail
-
-
-def test_sms_without_key_is_not_connected_and_makes_no_request(calls):
-    log, _ = calls
-    notify._send(Business.default(), None, "owner", "sms", "09171234567", "s", "Hello")
-    assert log == [] and OutboundMessage.objects.get().result == "not_connected"
-
-
-def test_sms_bad_number_fails(settings, calls):
-    settings.SMS_PROVIDER, settings.SEMAPHORE_API_KEY = "semaphore", "k3y"
-    notify._send(Business.default(), None, "owner", "sms", "123", "s", "Hello")
-    assert OutboundMessage.objects.get().result == "failed"
-
-
 def test_status_reads_real_config(settings):
-    assert channels.status("sms")[0] == "off" and channels.status("messenger")[0] == "off"
-    settings.SMS_PROVIDER, settings.SEMAPHORE_API_KEY = "semaphore", "x"
-    assert channels.status("sms")[0] == "connected"
+    assert channels.status("messenger")[0] == "off"
     settings.META_PAGE_ACCESS_TOKEN = "t"
     assert channels.status("messenger")[0] == "partial"
     settings.META_APP_SECRET, settings.META_VERIFY_TOKEN = "s", "v"

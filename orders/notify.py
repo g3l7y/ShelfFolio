@@ -5,10 +5,10 @@ A *channel* delivers one message to one person. Three things are always real:
   - the bell of a logged-in shopper (catalog.Notification),
   - email (Django's mail system: printed in the terminal while developing, SMTP in production).
 
-Text message (SMS, Semaphore), Messenger (Meta Graph API) are real senders in
-`orders/channels.py`. They work once their keys are in .env (see docs/messaging-setup.md). Without
+Messenger (Meta Graph API) is a real sender in
+`orders/channels.py`. It works once its keys are in .env (see docs/messaging-setup.md). Without
 keys, or when a person cannot be reached yet, the attempt is written to OutboundMessage as
-"not connected" and the owner page shows click-to-open links (tel:, sms:, m.me, mailto:).
+"not connected" and the owner page shows click-to-open links (tel:, sms:, m.me, mailto:), which cost nothing.
 Nothing is ever reported as sent when it was not.
 """
 
@@ -28,7 +28,6 @@ log = logging.getLogger(__name__)
 
 SHOPPER_CHANNELS = [
     ("email", "Email"),
-    ("sms", "Text message (SMS)"),
     ("messenger", "Facebook Messenger"),
 ]
 R = OutboundMessage.Result
@@ -133,8 +132,6 @@ def to_owner(order_or_business, title, body, path="", request=None, order=None):
     subject = f"[{business.name}] {title}"
     if s.notify_email and s.notify_email_to:
         _send(business, order, "owner", "email", s.notify_email_to, subject, text)
-    if s.notify_sms and s.notify_sms_to:
-        _send(business, order, "owner", "sms", s.notify_sms_to, subject, f"{title}. {body}")
     if channels.meta_configured() and s.notify_messenger and s.messenger_handle:
         params = [order.reference, title, absolute(request, path)] if order else None
         _send(business, order, "owner", "messenger", s.messenger_handle, subject, text, params)
@@ -165,11 +162,8 @@ def to_shopper(order, title, body, request=None, headline=""):
     subject = f"[{order.business.name}] {title}"
     # A changed email or number takes effect at once, also for orders placed before the change.
     email = credentials.current_contact(customer, order.email, "email")
-    phone = credentials.current_contact(customer, order.phone, "phone")
     if "email" in chosen and email:
         _send(order.business, order, "shopper", "email", email, subject, text)
-    if "sms" in chosen and phone:
-        _send(order.business, order, "shopper", "sms", phone, subject, f"{title}. {body} {link}")
     if channels.meta_configured() and "messenger" in chosen:
         params = [order.reference, headline or order.get_status_display(), link]
         _send(order.business, order, "shopper", "messenger", order.messenger or "Messenger chat", subject, text, params)

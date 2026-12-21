@@ -5,9 +5,6 @@ a keyed hash, limited tries, rate limited), the credential-change history, and t
 tell people what changed. Views stay thin and only call these functions.
 
 Codes and security messages are ALWAYS sent. They ignore the shopper's notification preferences.
-Texts (only the 'your new number' notice) go through the same Semaphore layer as order alerts (orders/channels.py). If texting is not
-connected nothing is pretended: in development (DEBUG) the code is printed in the server window,
-anywhere else the shopper is told texts are not available right now.
 """
 
 import hashlib
@@ -75,27 +72,6 @@ class Result:
 
     def __bool__(self):
         return self.ok
-
-
-def send_sms(phone, text):
-    """Real SMS through the existing messaging layer. Returns Result(ok, message, dev).
-
-    dev=True means texting is not connected and we are in DEBUG, so the text was only printed in
-    the server window (never claimed as sent to a phone)."""
-    from orders import channels
-
-    try:
-        channels.provider_for("sms").send(phone, "", text)
-    except channels.NotConnected as exc:
-        if settings.DEBUG:
-            log.warning("[DEV ONLY, texting is not connected] SMS to %s: %s", phone, text)
-            print(f"\n=== DEV ONLY: texting is not connected, so this was NOT sent ===\nTo {phone}: {text}\n", flush=True)
-            return Result(True, str(exc), dev=True)
-        return Result(False, "Text messages are not available right now.")
-    except Exception as exc:  # noqa: BLE001 - a provider problem must not crash the page
-        log.warning("SMS to %s failed: %s", phone, exc)
-        return Result(False, "We could not send the text message. Please try again in a moment.")
-    return Result(True)
 
 
 def send_email(address, subject, body):
@@ -264,20 +240,18 @@ def change_email(customer, new):
 
 
 def change_phone(customer, new):
-    """Switch the contact number, then text the NEW number (as asked) and email the shopper."""
+    """Switch the contact number, then email the shopper."""
     old = customer.phone
     with transaction.atomic():
         _record(customer, K.PHONE, old)
         customer.phone = new
         customer.save(update_fields=["phone"])
     shop = customer.business.name
-    told_new = send_sms(new, f"{shop}: this number is now the contact number of your account. If this was not you, contact the store.")
     _notify_shopper_security(
         customer, "Your contact number was changed",
         f"Hello {customer.full_name},\n\nThe contact number of your {shop} account was changed. "
         "If this was not you, reset your password and contact the store.",
     )
-    return told_new
 
 
 @transaction.atomic
