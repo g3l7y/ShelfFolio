@@ -1,0 +1,108 @@
+{% extends "platform/base.html" %}
+{% block title %}Build your storefront{% endblock %}
+{% block content %}
+<section class="sf-hero">
+  <span class="sf-blob sf-blob-a" aria-hidden="true"></span><span class="sf-blob sf-blob-b" aria-hidden="true"></span>
+  <div class="container py-5 position-relative">
+    <div class="row align-items-center g-5 py-lg-4">
+      <div class="col-lg-6 sf-hero-copy">
+        <span class="badge rounded-pill mb-4">For shops, food businesses, services and more</span>
+        <h1>Your Products. <span class="sf-gradient-text">Your Storefront.</span> One Shelf.</h1>
+        <p class="lead my-4">ShelfFolio lets business owners add products, variants and prices, pick a storefront
+          template, and publish a shareable link, with no website skills needed.</p>
+        <div class="d-flex flex-wrap gap-3">
+          <a class="btn btn-primary btn-lg px-4" href="{% url 'accounts:signup' %}">Create Your Business Account</a>
+          <a class="btn btn-outline-secondary btn-lg px-4" href="{% url 'owner:login' %}">Log In</a>
+        </div>
+        <p class="small text-muted mt-3 mb-0">Free to start. Your link always lives at <code>/shelffolio/your-business/</code>.</p>
+      </div>
+      <div class="col-lg-6">
+        <div class="sf-tilt-wrap" data-tilt>
+        <div class="sf-mock" id="sf-mock" data-theme="classic">
+          <div class="sf-mock-bar"><i></i><i></i><i></i><span>shelffolio/your-business</span></div>
+          <div class="p-3 p-md-4">
+            <div class="fw-bold fs-5 mb-1">Your Business</div>
+            <div class="text-muted small mb-3">Browse products, variants and prices</div>
+            <div class="row g-2">
+              <div class="col-4"><div class="sf-mock-tile" style="background:#6b1f24"></div><div class="small fw-semibold mt-1">Bestseller</div><div class="small text-muted">from &#8369;120.00</div></div>
+              <div class="col-4"><div class="sf-mock-tile" style="background:#dcc7a3"></div><div class="small fw-semibold mt-1">New Arrival</div><div class="small text-muted">from &#8369;85.00</div></div>
+              <div class="col-4"><div class="sf-mock-tile" style="background:#2f3a26"></div><div class="small fw-semibold mt-1">Fresh Pick</div><div class="small text-muted">from &#8369;45.00</div></div>
+              <div class="col-4"><div class="sf-mock-tile" style="background:#c9a45c"></div><div class="small fw-semibold mt-1">Pack of 10</div><div class="small text-muted">from &#8369;210.00</div></div>
+              <div class="col-4"><div class="sf-mock-tile" style="background:#15203b"></div><div class="small fw-semibold mt-1">Everyday</div><div class="small text-muted">from &#8369;60.00</div></div>
+              <div class="col-4"><div class="sf-mock-tile" style="background:#f1e4c8"></div><div class="small fw-semibold mt-1">Gift Set</div><div class="small text-muted">Ask the store</div></div>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div class="sf-theme-switch" role="group" aria-label="Preview a storefront template">
+          <span class="sf-theme-label">Try a template</span>
+          <button type="button" class="is-active" data-set-theme="classic" aria-pressed="true">Classic</button>
+          <button type="button" data-set-theme="fresh" aria-pressed="false">Fresh</button>
+          <button type="button" data-set-theme="midnight" aria-pressed="false">Midnight</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container py-5">
+  <div class="sf-section-title mb-5" data-reveal><div class="sf-eyebrow">How it works</div><h2>Live in Three Steps</h2><div class="sf-orn">&#10059;</div></div>
+  <div class="row g-4">
+    <div class="col-md-4" data-reveal><div class="sf-feature"><span class="sf-step-num mb-3">1</span><h3>Sign Up</h3>
+      <p class="text-muted mb-0">Create your account with your business name, contact details and type of business.</p></div></div>
+    <div class="col-md-4" data-reveal><div class="sf-feature"><span class="sf-step-num mb-3">2</span><h3>Add Your Products</h3>
+      <p class="text-muted mb-0">Products, variants and prices, plus handy lists for what is out of stock or missing a price.</p></div></div>
+    <div class="col-md-4" data-reveal><div class="sf-feature"><span class="sf-step-num mb-3">3</span><h3>Pick a Template and Publish</h3>
+      <p class="text-muted mb-0">Choose how your storefront looks and get a link to share with customers.</p></div></div>
+  </div>
+</section>
+
+<section class="sf-band py-5 mt-4">
+ <div class="container">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-6" data-reveal>
+      <div class="sf-eyebrow">Why ShelfFolio</div>
+      <h2>Made for Owners Who Are Busy</h2>
+      <div class="sf-orn start">&#10059;</div>
+      <ul class="sf-checks mt-3">
+        <li>Prices you have not set stay blank, never a made-up zero.</li>
+        <li>Soft-remove and restore products. Nothing is lost by accident.</li>
+        <li>Preview your storefront privately before you publish.</li>
+        <li>Works on a phone for you and for your customers.</li>
+      </ul>
+    </div>
+    <div class="col-lg-6 text-lg-end" data-reveal>
+      <p class="sf-eyebrow mb-2">Built for</p>
+      <span class="sf-type-chip">Services</span><span class="sf-type-chip">E-commerce</span>
+      <span class="sf-type-chip">Food &amp; Beverage</span><span class="sf-type-chip">Retail shops</span>
+      <span class="sf-type-chip">Boutiques</span><span class="sf-type-chip">Creators</span><span class="sf-type-chip">Wholesalers</span>
+    </div>
+  </div>
+ </div>
+</section>
+
+{% if stores %}
+<section class="container py-4">
+  <div class="sf-section-title mb-4"><div class="sf-eyebrow">Browse</div><h2>Storefronts on ShelfFolio</h2></div>
+  <div class="row g-3">
+    {% for b in stores %}
+      <div class="col-sm-6 col-lg-4" data-reveal>
+        <a class="sf-feature d-block text-decoration-none h-100" href="{% url 'storefront:home' b.slug %}">
+          <div class="h4 mb-0">{{ b.name }}</div>
+          <div class="small text-muted">{{ b.type_label }}</div>
+          <div class="small mt-2">Visit storefront &rarr;</div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="container py-4">
+  <div class="sf-cta text-center p-5" data-reveal>
+    <div class="sf-orn">&#10059;</div>
+    <h2>Ready to Put Your Products on the Shelf?</h2>
+    <a class="btn btn-light btn-lg mt-4 px-4" href="{% url 'accounts:signup' %}">Create Your Business Account</a>
+  </div>
+</section>
+{% endblock %}

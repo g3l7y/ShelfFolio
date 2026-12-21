@@ -1,0 +1,20 @@
+{% load shop_tags %}{# one product on the Products list; p carries n_variants, n_out, price_min ... and stock_state #}
+<tr class="pp-row" id="pp-{{ p.pk }}" data-product="{{ p.pk }}">
+  <td class="pp-name" data-label="Product"><a class="fw-bold pp-open" href="{% url 'owner:products' %}?open={{ p.pk }}#pp-{{ p.pk }}">{{ p.name }}</a>
+    {% if p.brand %}<div class="small text-muted">{{ p.brand }}</div>{% endif %}
+    {% if p.n_review %}<div><span class="pp-chip pp-chip-review">{{ p.n_review }} to review</span></div>{% endif %}</td>
+  <td class="small" data-label="Category">{{ p.category.name }}</td>
+  <td class="text-end pp-num" data-label="Variants">{{ p.n_variants }}</td>
+  <td data-label="Price">{% if not p.n_variants %}<span class="text-muted">-</span>
+    {% elif p.price_min is None %}<span class="pp-chip pp-chip-warn">No price yet</span>
+    {% elif p.price_min == p.price_max %}<strong>{{ p.price_min|peso }}</strong>
+    {% else %}<strong>{{ p.price_min|peso }}</strong> <span class="text-muted">to</span> <strong>{{ p.price_max|peso }}</strong>{% endif %}
+    {% if p.n_variants and p.price_min is not None and p.n_noprice %}<div class="small text-muted">{{ p.n_noprice }} without a price</div>{% endif %}</td>
+  <td data-label="Stock Status">{% if p.stock_state == "in" %}<span class="pp-st pp-st-in">In Stock</span>
+    {% elif p.stock_state == "out" %}<span class="pp-st pp-st-out">Out of Stock</span>
+    {% elif p.stock_state == "mixed" %}<span class="pp-st pp-st-mixed">Mixed</span><div class="small text-muted">{{ p.n_out }} of {{ p.n_variants }} out</div>
+    {% else %}<span class="text-muted">-</span>{% endif %}
+    {% if p.n_low and p.stock_state != "out" %}<div><span class="pp-st pp-st-low">Low Quantity</span>{% if p.n_variants > 1 %}<div class="small text-muted">{{ p.n_low }} of {{ p.n_variants }} low</div>{% endif %}</div>{% endif %}</td>
+  <td data-label="Picture"><div class="pp-pic">{% include "owner/_thumb.html" with product=p %}{% if not p.image %}<span class="pp-chip pp-chip-warn">No picture</span>{% else %}<span class="small text-muted">{{ p.get_image_kind_display }}</span>{% endif %}</div></td>
+  <td class="text-end pp-act"><a role="button" class="btn btn-outline-secondary pp-toggle" href="{% url 'owner:products' %}?open={{ p.pk }}#pp-{{ p.pk }}" data-product="{{ p.pk }}" aria-expanded="false" aria-controls="pp-detail-{{ p.pk }}"><span class="pp-toggle-label">Edit</span> <span aria-hidden="true" class="pp-caret">&#9662;</span><span class="visually-hidden"> {{ p.name }}</span></a></td>
+</tr>

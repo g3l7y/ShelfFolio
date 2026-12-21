@@ -1,0 +1,23 @@
+.venv/
+.cache/
+.env
+db.sqlite3
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+logs/
+# Price list and product images are not published without the owner's permission
+/data/
+media/
+backups/
+.env.backup*
+
+# Database copies, local snapshots and scratch work
+db.sqlite3*
+*.sqlite3
+*.tgz
+work/
+.env.*
+!.env.example

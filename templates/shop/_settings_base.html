@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load shop_tags %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="sf-auth-page">
+  <div class="sf-auth-card-sf sf-auth-card-wide sf-compact sf-settings">
+    <aside class="sf-set-side" aria-label="Settings">
+      <div class="sf-set-who">
+        <span class="sf-acct-avatar" aria-hidden="true">{{ customer.full_name|slice:":1"|upper }}</span>
+        <div><div class="sf-eyebrow-sf">Settings</div><strong>{{ customer.full_name|truncatechars:22 }}</strong></div>
+      </div>
+      <nav class="sf-set-tabs">
+        <a href="{% sfurl 'customer_account' %}" class="{% if tab == 'details' %}active{% endif %}"{% if tab == 'details' %} aria-current="page"{% endif %}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5"/></svg>Account Details</a>
+        <a href="{% sfurl 'customer_credentials' %}" class="{% if tab == 'credentials' %}active{% endif %}"{% if tab == 'credentials' %} aria-current="page"{% endif %}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Account Credentials</a>
+        <a href="{% sfurl 'customer_preferences' %}" class="{% if tab == 'preferences' %}active{% endif %}"{% if tab == 'preferences' %} aria-current="page"{% endif %}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Preferences</a>
+      </nav>
+      <div class="sf-set-actions">
+        <a class="sf-acct-keep" href="{% sfurl 'shop' %}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+          Keep Shopping</a>
+        <button class="sf-acct-out" type="submit" form="sf-logout-form">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Log Out</button>
+      </div>
+    </aside>
+    <section class="sf-set-main">{% block settings_body %}{% endblock %}</section>
+    <form method="post" id="sf-logout-form" action="{% sfurl 'customer_logout' %}">{% csrf_token %}</form>
+  </div>
+</div>
+{% block settings_scripts %}{% endblock %}
+{% endblock %}

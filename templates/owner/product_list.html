@@ -1,0 +1,52 @@
+{% extends "owner/base.html" %}
+{% load static shop_tags %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static_v 'css/stock.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/products.css' %}">
+<div class="sf-pagehead">
+  <div>
+    <h1 class="h3 mb-0">Products <span class="badge text-bg-secondary align-middle fs-6" id="pp-count">{{ page.paginator.count }}</span></h1>
+    <div class="text-muted">Every product in your shop. Press <strong>Edit</strong> on any product to change its details, pictures, variants, prices and stock right here. Each part saves on its own.</div>
+  </div>
+  <div class="pp-head-actions">
+    <a class="btn btn-primary" href="{% url 'owner:product_add' %}">+ Add Product</a>
+    <a class="btn btn-outline-secondary" href="{% url 'owner:stock_list' 'in' %}">Print In-Stock List</a>
+  </div>
+</div>
+{% include "owner/_controls.html" %}
+<div class="pp-tools">
+  <label class="form-check pp-multi"><input class="form-check-input" type="checkbox" id="pp-multi"> <span class="form-check-label">Keep several products open at once</span></label>
+</div>
+
+<div id="pp-toast" class="pp-toast" role="status" aria-live="polite" hidden></div>
+
+<div class="pp-wrap" id="pp-list">
+<table class="table pp-table">
+  <colgroup><col style="width:27%"><col style="width:14%"><col style="width:8%"><col style="width:15%"><col style="width:13%"><col style="width:12%"><col style="width:11%"></colgroup>
+  <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" class="text-end">Variants</th><th scope="col">Price</th><th scope="col">Stock Status</th><th scope="col">Picture</th><th scope="col"><span class="visually-hidden">Edit</span></th></tr></thead>
+  <tbody>
+  {% for p in page %}
+    {% include "owner/_product_row.html" %}
+    {% if open_pk == p.pk %}
+    <tr class="pp-detail" id="pp-detail-{{ p.pk }}" data-loaded="1" data-panel-url="{% url 'owner:product_panel' p.pk %}" data-row-url="{% url 'owner:product_row' p.pk %}"><td colspan="7"><div class="pp-detail-body">{{ open_panel_html }}</div></td></tr>
+    {% else %}
+    <tr class="pp-detail" id="pp-detail-{{ p.pk }}" data-panel-url="{% url 'owner:product_panel' p.pk %}" data-row-url="{% url 'owner:product_row' p.pk %}" hidden><td colspan="7"><div class="pp-detail-body"></div></td></tr>
+    {% endif %}
+  {% empty %}<tr><td colspan="7" class="text-muted">No products match. {% if q or selected_category or selected_brand or selected_stock %}Try other words, or press Clear.{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "owner/_pager.html" %}
+
+<dialog id="pp-confirm" class="pp-dialog" aria-labelledby="pp-confirm-title">
+  <form method="dialog">
+    <h2 class="h5" id="pp-confirm-title">Are you sure?</h2>
+    <p id="pp-confirm-text"></p>
+    <div class="pp-dialog-actions">
+      <button class="btn btn-outline-secondary" value="cancel" id="pp-confirm-no">Cancel</button>
+      <button class="btn btn-primary" value="ok" id="pp-confirm-yes">OK</button>
+    </div>
+  </form>
+</dialog>
+<script src="{% static_v 'js/products.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{# The editor of ONE product, loaded when its row is opened. Each part is its own form and saves on its own. #}
+<div class="pp-panel" data-product="{{ product.pk }}" data-name="{{ product.name }}">
+  {% csrf_token %}
+  <div class="pp-panel-top">
+    <span class="small text-muted">Each box below has its own Save button. Nothing is changed in your shop until you press it.</span>
+    <span class="pp-top-links small"><a href="{% url 'owner:product_edit' product.pk %}">Open the full editor</a>
+      &middot; <a href="{% url 'storefront:product_detail' business.slug product.slug %}" target="_blank" rel="noopener">View in Shop &#8599;</a></span>
+  </div>
+  {% include "owner/_pp_stock.html" %}
+  {% include "owner/_pp_details.html" %}
+  {% include "owner/_pp_pictures.html" %}
+  {% include "owner/_pp_variants.html" %}
+  <div class="pp-foot">
+    <a class="btn btn-outline-secondary pp-close" href="{% url 'owner:products' %}">Close</a>
+    <a class="btn btn-outline-danger pp-remove-product" href="{% url 'owner:product_remove' product.pk %}" data-name="{{ product.name }}">Remove Product</a>
+  </div>
+</div>

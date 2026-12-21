@@ -1,0 +1,11 @@
+<div class="pp-group" id="pp{{ product.pk }}-grp-{{ g.key }}">
+  {% include "owner/_pp_group_form.html" %}
+  <div class="pp-opts">
+    <div class="pp-opts-title">Buy as <span class="text-muted">({{ g.rows|length }})</span></div>
+    {% for row in g.rows %}{% include "owner/_pp_option.html" %}{% endfor %}
+  </div>
+  <details class="pp-add" {% if open_add == g.add.prefix %}open{% endif %}>
+    <summary>+ Add Another Option{% if g.name %} to {{ g.name }}{% endif %}</summary>
+    {% include "owner/_pp_add_form.html" with form=g.add hide_name=True label="Add This Option" %}
+  </details>
+</div>

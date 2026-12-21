@@ -1,0 +1,58 @@
+{% load shop_tags %}
+<div class="sf-toolbar">
+  <p class="sf-count mb-0"><strong>{{ page.paginator.count }}</strong> product{{ page.paginator.count|pluralize }} found</p>
+  <div class="sf-sort">
+    <label for="sort">Sort By</label>
+    <select id="sort" class="form-select form-select-sm" name="sort" form="filters"
+            hx-get="{% sfurl 'shop' %}"
+            hx-include="#filters" hx-target="#results" hx-push-url="true" hx-trigger="change">
+      {% for key, label in sorts %}
+        <option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+
+{% if has_filters %}
+<div class="sf-chips">
+  {% if query %}<span class="sf-chip">Search: {{ query }}</span>{% endif %}
+  {% if selected_brands %}<span class="sf-chip">Brand: {{ selected_brands|join:", " }}</span>{% endif %}
+  {% if price_min or price_max %}<span class="sf-chip">Price: {% if price_min %}&#8369;{{ price_min }}{% else %}any{% endif %} &ndash; {% if price_max %}&#8369;{{ price_max }}{% else %}any{% endif %}</span>{% endif %}
+  {% if in_stock_only %}<span class="sf-chip">In stock only</span>{% endif %}
+</div>
+{% endif %}
+
+{% if used_fuzzy and page.paginator.count %}
+  <div class="alert alert-info py-2">No exact match for "{{ query }}". Showing close matches.</div>
+{% endif %}
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 sf-grid">
+  {% for p in page %}{% include "shop/_card.html" %}
+  {% empty %}
+    <div class="col-12">
+      <div class="sf-empty">
+        <h2>No Products Found</h2>
+        <p>Try a different word, or clear the filters to see everything.</p>
+        <a class="sf-btn sf-btn-cta" href="{% sfurl 'shop' %}">Clear Filters</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4" aria-label="Pages">
+  <ul class="pagination justify-content-center flex-wrap">
+    {% if page.has_previous %}
+      <li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}"
+         hx-get="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}"
+         hx-target="#results" hx-push-url="true">&lsaquo; Previous</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+    {% if page.has_next %}
+      <li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}"
+         hx-get="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}"
+         hx-target="#results" hx-push-url="true">Next &rsaquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

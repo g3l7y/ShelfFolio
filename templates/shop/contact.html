@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load shop_tags %}
+{% block title %}Contact the owner{% endblock %}
+{% block content %}
+<h1 class="sf-page-title">Contact the Owner</h1>
+<section class="sf-panel" style="max-width:40rem">
+  {% if about %}<p>About: <strong>{{ about }}</strong>{% if product %} &middot; <a href="{% sfurl 'product_detail' product.slug %}">View product</a>{% endif %}</p>{% endif %}
+  <p class="text-muted">No account needed. Leave a phone number or email so the owner can reply.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    {% if product %}<input type="hidden" name="product" value="{{ product.slug }}">{% if variant %}<input type="hidden" name="variant" value="{{ variant.pk }}">{% endif %}{% endif %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="sf-hp" aria-hidden="true">{{ form.website }}</div>
+    {% include "shop/_order_field.html" with field=form.name %}
+    {% include "shop/_order_field.html" with field=form.phone %}
+    {% include "shop/_order_field.html" with field=form.email %}
+    {% include "shop/_order_field.html" with field=form.message %}
+    <button class="sf-btn sf-btn-cta" type="submit">Send Message</button>
+  </form>
+</section>
+{% endblock %}

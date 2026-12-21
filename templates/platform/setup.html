@@ -1,0 +1,25 @@
+{% extends "platform/base.html" %}
+{% block title %}Set up your account{% endblock %}
+{% block content %}
+<style>
+  .sf-overlay{position:fixed;inset:0;background:rgba(30,20,10,.55);z-index:1050;overflow-y:auto;
+    display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px}
+  .sf-overlay .sf-auth-card{width:100%;max-width:480px;background:#fff}
+</style>
+<div class="sf-overlay" role="dialog" aria-modal="true" aria-labelledby="sf-setup-title">
+  <div class="sf-auth-card">
+    <div class="sf-eyebrow">Almost there</div>
+    <h1 class="h4 mb-1" id="sf-setup-title">Set Up Your Account</h1>
+    <div class="sf-orn start">&#10059;</div>
+    <p class="text-muted mb-3">You signed in with Google as <strong>{{ email }}</strong>. Tell us a little more to finish creating your business account.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "platform/_field.html" with field=form.business_name %}
+      {% include "platform/_field.html" with field=form.contact_number %}
+      {% include "platform/_field.html" with field=form.password %}
+      {% include "platform/_field.html" with field=form.confirm_password %}
+      <button class="btn btn-primary w-100" type="submit">Finish Setting Up</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

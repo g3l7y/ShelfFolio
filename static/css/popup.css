@@ -1,0 +1,26 @@
+/* One look for every pop-up in the owner area: warnings, saved messages and "Are you sure?" questions. */
+.sf-pop, .sf-app .pp-dialog { border: 0; padding: 0; width: min(30rem, calc(100vw - 2rem)); border-radius: .8rem; overflow: hidden;
+  background: #fffdf7; color: #241a17; box-shadow: 0 1.4rem 3.5rem rgba(13, 21, 39, .4); font-family: "Lato", system-ui, sans-serif; text-align: left; }
+.sf-pop::backdrop, .sf-app .pp-dialog::backdrop { background: rgba(13, 21, 39, .55); }
+.sf-pop h2, .sf-app .pp-dialog h2 { margin: 0; padding: .85rem 1.2rem; background: #15203b; color: #e6cf9b; border-bottom: 3px solid #c9a45c;
+  font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.45rem; }
+.sf-pop.is-success h2 { background: #2f3a26; }
+.sf-pop.is-warning h2 { background: #c9a45c; color: #15203b; border-bottom-color: #15203b; }
+.sf-pop.is-danger h2 { background: #6b1f24; color: #fbf6ea; }
+.sf-pop-body { padding: 1rem 1.2rem .2rem; font-size: 1.05rem; line-height: 1.5; }
+.sf-pop-body p { margin: 0 0 .8rem; }
+.sf-pop-body a { color: #6b1f24; font-weight: 700; }
+.sf-pop-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .4rem 1.2rem 1.1rem; }
+.sf-pop-actions button { min-width: 6.5rem; min-height: 2.75rem; padding: .45rem 1.1rem; border-radius: .4rem; font: inherit; font-weight: 700; cursor: pointer;
+  border: 1px solid #6b1f24; background: #6b1f24; color: #fff; }
+.sf-pop-actions button.is-quiet { background: #fffdf7; border-color: #b9a47e; color: #15203b; }
+.sf-pop.is-success .sf-pop-actions button { background: #2f3a26; border-color: #2f3a26; }
+.sf-pop-actions button:focus-visible { outline: 3px solid #c9a45c; outline-offset: 2px; }
+.sf-app .pp-dialog form > p { padding: 1rem 1.2rem 0; margin: 0; font-size: 1.05rem; }
+.sf-app .pp-dialog .pp-dialog-actions { padding: 1rem 1.2rem 1.1rem; margin: 0; }
+.sf-app .modal-content { border: 0; border-radius: .8rem; overflow: hidden; background: #fffdf7; box-shadow: 0 1.4rem 3.5rem rgba(13, 21, 39, .4); }
+.sf-app .modal-header { background: #15203b; border-bottom: 3px solid #c9a45c; }
+.sf-app .modal-header .modal-title { color: #e6cf9b; }
+.sf-app .modal-header .btn-close { filter: invert(1) grayscale(1) brightness(2); }
+/* With JavaScript, page warnings are shown in the pop-up instead of floating on the page. */
+.sf-js .sf-pop-src { display: none; }

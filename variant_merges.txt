@@ -1,0 +1,43 @@
+# Products that are really ONE product sold in different sizes / colours.
+# Format:   NEW PRODUCT NAME | BRAND | EXISTING PRODUCT NAME => VARIANT NAME
+# Run:  python manage.py merge_variant_products          (dry run, writes reports/variant_merge_report.md)
+#       python manage.py merge_variant_products --apply  (does it; back up db.sqlite3 first)
+# Old product addresses keep working (they redirect to the merged product).
+
+# applied: EXCELLENT PAD | EXCELLENT | 1/2 CROSSWISE PAD (EXCELLENT) => 1/2 Crosswise
+# applied: EXCELLENT PAD | EXCELLENT | 1/2 LENGTHWISE PAD => 1/2 Lengthwise
+
+# applied: VICTORY PAD | VICTORY | 1/2 LENGTH / CROSS PAD VICTORY => 1/2 Length / Cross
+# applied: VICTORY PAD | VICTORY | 1/4 QUIZ PAD VICTORY => 1/4 Quiz
+
+# applied: EVERGLUE | EVERGLUE | EVERGLUE CLEAR 30 ML => Clear 30 ML
+# applied: EVERGLUE | EVERGLUE | EVERGLUE WHITE 30 ML => White 30 ML
+
+# applied: SCOTCH-BRITE 3M | SCOTCH-BRITE | SCOTCH-BRITE 3M BIG => Big
+# applied: SCOTCH-BRITE 3M | SCOTCH-BRITE | SCOTCH-BRITE 3M MINI (SMALL, W/ FOAM) => Mini (Small, with foam)
+# applied: SCOTCH-BRITE 3M | SCOTCH-BRITE | SCOTCH-BRITE 3M TRIAL (MEDIUM, W/ FOAM) => Trial (Medium, with foam)
+# applied: SCOTCH-BRITE 3M | SCOTCH-BRITE | SCOTCH-BRITE MEDIUM 3M (W/O FOAM) => Medium (without foam)
+# applied: SCOTCH-BRITE 3M | SCOTCH-BRITE | SCOTCH-BRITE SMALL (MINI, W/O FOAM) => Small / Mini (without foam)
+
+# Round 2 (variant name starting with ! replaces the old variant name; "OLD :: variant" moves only that variant)
+# applied: ADVENTURER BAG | ADVENTURER | ADVENTURE BAG W/ ZIPPER CLEAR => !With Zipper Clear
+# applied: ADVENTURER BAG | ADVENTURER | ADVENTURE BAG :: W/ HANDLE-13 (CLIP) => !With Handle-13 (Clip)
+# applied: ADVENTURER BAG | ADVENTURER | ADVENTURE BAG :: W/ ZIPPER PLAIN => !With Zipper Plain
+
+# applied: JOLEN RUBBER BAND | JOLEN | JOLEN RUBBER BAND MARBLE => Marble
+# applied: JOLEN RUBBER BAND | JOLEN | JOLEN RUBBER BAND ORDINARY => Ordinary
+
+# applied: CROWN PLAYING CARD | CROWN | CROWN PLAYING CARD CLASS B => Class B
+# applied: CROWN PLAYING CARD | CROWN | CROWN PLAYING CARD ORIGINAL => Original
+
+# applied: GIFT WRAPPER | | COATED CHARACTER GIFT WRAPPER => !Coated Character
+# applied: GIFT WRAPPER | | GIFT WRAPPER COATED => !Coated
+# applied: GIFT WRAPPER | | GIFT WRAPPER COATED X.MAS => !Coated X.Mas
+# applied: GIFT WRAPPER | | GIFT WRAPPER :: GLOSSY => !Glossy
+# applied: GIFT WRAPPER | | GIFT WRAPPER :: ORDINARY => !Ordinary
+# applied: GIFT WRAPPER | | GIFT WRAPPER X.MAS :: (CLASS B COATED) => !X.Mas Class B Coated
+# applied: GIFT WRAPPER | | GIFT WRAPPER X.MAS :: ORDINARY => !X.Mas Ordinary
+
+# Round 3 (pack unit - Dozen / Box - already tells the variants apart, so no extra variant name)
+HBW MATRIX BALLPEN | HBW | HBW BALLPEN MATRIX => !
+HBW MATRIX BALLPEN | HBW | HBW MATRIX BALLPEN => !

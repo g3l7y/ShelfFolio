@@ -1,0 +1,33 @@
+{% extends "owner/base.html" %}
+{% load static shop_tags %}
+{% block title %}Needs Review{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static_v 'css/review.css' %}">
+<div class="sf-pagehead"><div><h1 class="h3 mb-0">Needs Review <span class="rv-count" id="count">{{ page.paginator.count }}</span></h1>
+  <div class="text-muted">Rows copied from handwritten pages, copied prices, or missing pack details. Check each one against your price list, fix it with <strong>Edit</strong> if needed, then press <strong>Mark Reviewed</strong>.</div></div></div>
+{% include "owner/_controls.html" %}
+<ul class="rv-list">
+{% for v in page %}
+  <li class="rv-card" id="row-{{ v.pk }}">
+    <div>{% include "owner/_thumb.html" with product=v.product variant=v %}</div>
+    <div class="rv-main">
+      <a class="rv-name" href="{% url 'owner:product_edit' v.product_id %}">{{ v.product.name }}</a>
+      <div class="rv-facts">
+        {% if v.variant_name %}<span class="rv-fact"><small>Variant</small>{{ v.variant_name }}</span>{% endif %}
+        {% if v.pack_unit %}<span class="rv-fact"><small>Buy as</small>{{ v.pack_unit }}</span>{% endif %}
+        {% if v.contents %}<span class="rv-fact"><small>Contents</small>{{ v.contents }}</span>{% endif %}
+        {% if v.pack_price is not None %}<span class="rv-fact rv-fact-price"><small>Price</small>₱{{ v.pack_price }}</span>{% else %}<span class="rv-fact rv-fact-none">No price yet</span>{% endif %}
+      </div>
+      {% if v.internal_note %}<p class="rv-note"><strong>Why:</strong> <span>{{ v.internal_note }}</span></p>{% endif %}
+    </div>
+    <div class="rv-actions">
+      <form method="post" action="{% url 'owner:review_done' v.pk %}" hx-post="{% url 'owner:review_done' v.pk %}" hx-target="#row-{{ v.pk }}" hx-swap="outerHTML">
+        {% csrf_token %}<button class="btn btn-success" type="submit">&#10003; Mark Reviewed</button>
+      </form>
+      <a class="btn btn-outline-secondary" href="{% url 'owner:product_edit' v.product_id %}">Edit</a>
+    </div>
+  </li>
+{% empty %}<li class="rm-empty">Nothing to review.</li>{% endfor %}
+</ul>
+{% include "owner/_pager.html" %}
+{% endblock %}

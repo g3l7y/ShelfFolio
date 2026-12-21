@@ -1,0 +1,148 @@
+{% extends "owner/base.html" %}
+{% load static shop_tags %}
+{% block title %}Stocks{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static_v 'css/stock.css' %}">
+<div class="sf-pagehead stk-head">
+  <div>
+    <h1 class="h3 mb-0">Stocks</h1>
+    <div class="text-muted">Mark each item <strong>Normal Quantity</strong>, <strong>Low Quantity</strong> or <strong>Out of Stock</strong>. It moves to the right list by itself.</div>
+  </div>
+  <div class="stk-make">
+    <div class="stk-make-title">Make a To Buy List</div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn stk-buy-low" href="{% url 'owner:to_buy' 'low' %}">Low Quantity</a>
+      <a class="btn stk-buy-out" href="{% url 'owner:to_buy' 'out' %}">Out of Stock</a>
+      <a class="btn stk-buy-both" href="{% url 'owner:to_buy' 'both' %}">Both Lists</a>
+    </div>
+  </div>
+</div>
+
+<div class="stk stk-page" data-tab="{{ tab }}" data-total="{{ shown_count|default:0 }}">
+  {% if tab != 'checklist' %}{% include "owner/_controls.html" %}{% endif %}
+  <div id="stk-status" class="stk-status alert" role="status" aria-live="polite" hidden></div>
+
+  <div class="stk-card">
+    <nav class="stk-tabs" aria-label="Stock lists">
+      <a class="stk-tab{% if tab == 'low' %} is-active{% endif %}" href="{% url 'owner:stocks' %}?tab=low"{% if tab == 'low' %} aria-current="page"{% endif %}>Low Quantity Stocks <span class="stk-n" id="count-low">{{ low_count }}</span></a>
+      <a class="stk-tab{% if tab == 'out' %} is-active{% endif %}" href="{% url 'owner:stocks' %}?tab=out"{% if tab == 'out' %} aria-current="page"{% endif %}>Out of Stock <span class="stk-n stk-n-out" id="count-out">{{ out_count }}</span></a>
+      <a class="stk-tab{% if tab == 'checklist' %} is-active{% endif %}" href="{% url 'owner:stocks' %}?tab=checklist"{% if tab == 'checklist' %} aria-current="page"{% endif %}>Checklist <span class="stk-n stk-n-list">{{ open_lists }}</span></a>
+    </nav>
+
+{% if tab == 'checklist' %}
+    <form method="post" action="{% url 'owner:checklist_bulk' %}" id="cl-bulk" class="stk-bar">
+      {% csrf_token %}<input type="hidden" name="next" value="{% url 'owner:stocks' %}?tab=checklist">
+      <label class="stk-selectall"><input class="stk-check" type="checkbox" id="cl-all"> <span>Select All</span></label>
+      <span class="small text-muted" id="cl-selected" aria-live="polite">0 selected</span>
+      <span class="stk-bar-actions">
+        <button type="submit" name="action" value="done" class="btn btn-success">Mark as Done</button>
+        <button type="submit" name="action" value="delete" class="btn btn-outline-danger" data-confirm="Delete the selected checklists? This cannot be undone." data-confirm-title="Delete Checklists?" data-confirm-ok="Delete">Delete</button>
+      </span>
+    </form>
+    <div class="stk-body" id="cl-lists">
+      {% for entry in lists %}{% with lst=entry.list %}
+      <details class="cl{% if lst.is_done %} is-done{% endif %}" {% if focus == lst.pk|stringformat:"d" or forloop.first and not lst.is_done %}open{% endif %} data-list="{{ lst.pk }}">
+        <summary>
+          <input class="stk-check cl-pick" type="checkbox" name="ids" value="{{ lst.pk }}" form="cl-bulk" aria-label="Select the checklist from {{ lst.name }}">
+          <span class="cl-title">{{ lst.name }}</span>
+          <span class="cl-meta"><span class="cl-prog" data-total="{{ entry.total }}">{{ entry.checked }} of {{ entry.total }} bought</span>
+            {% if lst.is_done %}<span class="cl-badge">Done</span>{% endif %}</span>
+          <span class="cl-icons">
+            <button type="submit" form="cl-one-{{ lst.pk }}" name="action" value="{% if lst.is_done %}undone{% else %}done{% endif %}" class="cl-ico cl-ico-done{% if lst.is_done %} is-on{% endif %}" aria-pressed="{% if lst.is_done %}true{% else %}false{% endif %}" title="{% if lst.is_done %}Mark as Not Done{% else %}Mark as Done{% endif %}" aria-label="{% if lst.is_done %}Mark as Not Done{% else %}Mark as Done{% endif %}: {{ lst.name }}">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
+            <button type="submit" form="cl-one-{{ lst.pk }}" name="action" value="delete" class="cl-ico cl-ico-del" title="Delete" aria-label="Delete: {{ lst.name }}" data-confirm="Delete the checklist from {{ lst.name }}? This cannot be undone." data-confirm-title="Delete Checklist?" data-confirm-ok="Delete">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+          </span>
+        </summary>
+        <div class="cl-body">
+          <div class="cl-search" hidden>
+            <label class="visually-hidden" for="cl-q-{{ lst.pk }}">Search products in this list</label>
+            <input type="search" id="cl-q-{{ lst.pk }}" class="form-control cl-q" placeholder="Search a product in this list" autocomplete="off">
+            <p class="cl-none" role="status" hidden>No product in this list matches. Try another word.</p>
+          </div>
+          {% for g in entry.groups %}
+          {% if g.name %}<div class="cl-sec">{{ g.name }}</div>{% endif %}
+          <ul class="cl-items">
+            {% for it in g.items %}
+            <li><label class="cl-item"><input class="stk-check cl-tick" type="checkbox" data-url="{% url 'owner:checklist_item' it.pk %}"{% if it.is_checked or lst.is_done %} checked{% endif %}{% if lst.is_done %} disabled{% endif %}>
+              <span class="cl-amt">{{ it.amount|default:"-" }}</span>
+              <span class="cl-name">{{ it.name }}{% if it.size %} <small>{{ it.size }}</small>{% endif %}</span></label></li>
+            {% endfor %}
+          </ul>
+          {% endfor %}
+          {% if lst.is_done %}<p class="cl-note">This list is done, so every item is ticked. Press the check button above to mark it Not Done and change items.</p>{% endif %}
+          <form method="post" action="{% url 'owner:checklist_bulk' %}" id="cl-one-{{ lst.pk }}">
+            {% csrf_token %}<input type="hidden" name="next" value="{% url 'owner:stocks' %}?tab=checklist"><input type="hidden" name="ids" value="{{ lst.pk }}">
+          </form>
+        </div>
+      </details>
+      {% endwith %}{% empty %}
+      <div class="stk-emptybox">No checklists yet. Open a <strong>To Buy</strong> list above, type how many you need, then press <strong>Generate Checklist</strong>. It will be saved here so you can tick each item as you buy it.</div>
+      {% endfor %}
+    </div>
+{% else %}
+    <form method="post" action="{% url 'owner:stock_bulk' %}" id="stk-bulk" class="stk-bar">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input type="hidden" name="all_pages" value="0" id="stk-allpages">
+      <label class="stk-selectall"><input class="stk-check" type="checkbox" id="stk-all"> <span>Select All</span></label>
+      <span class="small text-muted" id="stk-selected" aria-live="polite">0 selected</span>
+      <span class="stk-bar-actions">
+        <span class="fw-bold small">Mark Selected As:</span>
+        {% if tab == 'low' %}
+        <span class="btn-group stk-seg" role="group" aria-label="Mark the selected items">
+          <button type="submit" name="level" value="normal" class="btn stk-norm">Normal Quantity</button>
+          <button type="submit" name="level" value="low" class="btn stk-low is-on" aria-pressed="true">Low Quantity</button>
+          <button type="submit" name="level" value="out" class="btn stk-out">Out of Stock</button>
+        </span>
+        {% else %}
+        <span class="btn-group stk-seg" role="group" aria-label="Mark the selected items">
+          <button type="submit" name="level" value="out" class="btn stk-out is-on" aria-pressed="true">Out of Stock</button>
+          <button type="submit" name="level" value="normal" class="btn stk-in">In-Stock</button>
+        </span>
+        {% endif %}
+      </span>
+      <div class="small w-100" id="stk-pages" hidden>All items on this page are selected.
+        {% if page.paginator.num_pages > 1 %}<button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="stk-pick-all">Select all {{ shown_count }} items in this list</button>{% endif %}</div>
+    </form>
+
+    <ul class="stk-list" id="stk-list">
+    {% for v in page %}
+      <li class="stk-item{% if tab == 'out' %} is-out{% endif %}" id="row-{{ v.pk }}" data-id="{{ v.pk }}">
+        <input class="stk-check stk-row" type="checkbox" name="ids" value="{{ v.pk }}" form="stk-bulk" aria-label="Select {{ v.product.name }}{% if v.label != 'Standard' %} ({{ v.label }}){% endif %}">
+        <span class="stk-pic">{% include "owner/_thumb.html" with product=v.product variant=v %}</span>
+        <div class="stk-info">
+          <a class="stk-name" href="{% url 'owner:product_edit' v.product_id %}">{{ v.product.name }}</a>
+          <div class="stk-tags">
+            {% if v.variant_name %}<span class="stk-tag stk-tag-var">{{ v.variant_name }}</span>{% endif %}
+            {% if v.pack_unit %}<span class="stk-tag">{{ v.pack_unit }}</span>{% endif %}
+            {% if v.contents %}<span class="stk-tag stk-tag-soft">{{ v.contents }}</span>{% endif %}
+            {% if not v.variant_name and not v.pack_unit and not v.contents %}<span class="stk-tag stk-tag-soft">Standard</span>{% endif %}
+          </div>
+        </div>
+        <form class="stk-form" method="post" action="{% url 'owner:stock_set' v.pk %}" data-name="{{ v.product.name }}{% if v.label != 'Standard' %} ({{ v.label }}){% endif %}">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+          {% if tab == 'low' %}
+          <div class="btn-group stk-seg" role="group" aria-label="Quantity of {{ v.product.name }} {{ v.label }}">
+            <button type="submit" name="level" value="normal" class="btn stk-norm" aria-pressed="false">Normal Quantity</button>
+            <button type="submit" name="level" value="low" class="btn stk-low is-on" aria-pressed="true">Low Quantity</button>
+            <button type="submit" name="level" value="out" class="btn stk-out" aria-pressed="false">Out of Stock</button>
+          </div>
+          {% else %}
+          <div class="btn-group stk-seg" role="group" aria-label="Stock of {{ v.product.name }} {{ v.label }}">
+            <button type="submit" name="level" value="out" class="btn stk-out is-on" aria-pressed="true">Out of Stock</button>
+            <button type="submit" name="level" value="normal" class="btn stk-in" aria-pressed="false">In-Stock</button>
+          </div>
+          {% endif %}
+        </form>
+      </li>
+    {% endfor %}
+    </ul>
+    <div class="stk-emptybox" id="stk-empty"{% if page|length %} hidden{% endif %}>{% if tab == 'low' %}Nothing is running low.{% else %}Nothing is out of stock.{% endif %}{% if q or selected_category %} Try clearing the search.{% endif %}</div>
+    {% include "owner/_pager.html" %}
+{% endif %}
+  </div>
+</div>
+<script src="{% static_v 'js/stocks.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,11 @@
+<form class="pp-form" method="post" action="{% url 'owner:panel_add' product.pk %}" data-structure>
+  {% csrf_token %}<input type="hidden" name="which" value="{{ form.prefix }}">
+  {% if form.non_field_errors %}<div class="pp-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="pp-ofields">
+    {% if hide_name %}{{ form.variant_name.as_hidden }}{% else %}<div class="pp-wide">{% include "owner/_field.html" with field=form.variant_name %}</div>{% endif %}
+    <div>{% include "owner/_field.html" with field=form.pack_unit %}</div>
+    <div>{% include "owner/_field.html" with field=form.contents %}</div>
+    <div>{% include "owner/_field.html" with field=form.pack_price %}</div>
+  </div>
+  {% include "owner/_pp_savebar.html" with label=label|default:"Add This Option" section="add" ref=form.prefix %}
+</form>

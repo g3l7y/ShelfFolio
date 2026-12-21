@@ -1,0 +1,6 @@
+{% load shop_tags %}<div class="mb-3">
+  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label|titlecase }}{% if field.field.label_hint %} <span class="sf-label-hint">({{ field.field.label_hint }})</span>{% endif %}</label>
+  {{ field }}
+  {% if hint %}<div class="form-text">{{ hint }}</div>{% endif %}
+  {% for e in field.errors %}<div class="sf-field-error">{{ e }}</div>{% endfor %}
+</div>

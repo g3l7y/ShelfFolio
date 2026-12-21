@@ -1,0 +1,5 @@
+{% load shop_tags %}{# one labelled form field with its errors; pass field=..., optional help=... #}
+<label class="form-label" for="{{ field.id_for_label }}">{{ field.label|titlecase }}</label>
+{{ field }}
+{% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+{% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}

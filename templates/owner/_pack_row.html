@@ -1,0 +1,30 @@
+{% load shop_tags %}
+<details class="card sf-variant sf-opt {% if not f.instance.pk %}sf-variant-new{% endif %}" {% if f.errors or not f.instance.pk and f.is_bound and f.has_changed %}open{% endif %}>
+  <summary class="card-header sf-variant-head sf-opt-summary">
+    <strong class="sf-opt-title" data-empty="{% if add_slot %}+ Add Option{% else %}{{ add_label|default:'New Option' }}{% endif %}">{% if f.instance.pk %}{{ f.instance.pack_unit|default:"Standard" }}{% elif f.is_bound and f.has_changed and f.pack_unit.value %}{{ f.pack_unit.value }}{% elif add_slot %}+ Add Option{% else %}{{ add_label|default:"New Option" }}{% endif %}</strong>
+    <span class="sf-opt-sum small text-muted ms-auto">{% if f.instance.pk %}{% if f.instance.pack_price is not None %}{{ f.instance.pack_price|peso }}{% else %}No Price{% endif %}{% endif %}</span>
+  </summary>
+  {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+  <div class="card-body">
+    {% if f.non_field_errors %}<div class="text-danger small mb-2">{{ f.non_field_errors }}</div>{% endif %}
+    <div class="row g-2">
+      {% if hide_variant or f.instance.pk %}{{ f.variant_name.as_hidden }}{% else %}
+      <div class="col-12">{% include "owner/_field.html" with field=f.variant_name %}</div>{% endif %}
+      <div class="col-6">{% include "owner/_field.html" with field=f.pack_unit %}</div>
+      <div class="col-6">{% include "owner/_field.html" with field=f.contents %}</div>
+      <div class="col-6">{% include "owner/_field.html" with field=f.pack_price %}</div>
+      <div class="col-6">{% include "owner/_field.html" with field=f.stock_qty %}</div>
+      <div class="col-12 d-flex flex-wrap gap-3">
+        <div class="form-check">{{ f.in_stock }}<label class="form-check-label" for="{{ f.in_stock.id_for_label }}">In Stock</label></div>
+        <div class="form-check">{{ f.needs_review }}<label class="form-check-label" for="{{ f.needs_review.id_for_label }}">Needs Review</label></div>
+      </div>
+      <div class="col-12"><details class="sf-note"><summary class="small text-muted">Private Note</summary>
+        {% include "owner/_field.html" with field=f.internal_note %}</details></div>
+      {% if not f.instance.pk %}<div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-sm btn-primary py-0">{% if add_slot %}Add This Option{% else %}Add This Variant{% endif %}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary py-0 sf-cancel">Cancel</button>
+      </div>{% endif %}
+      {% if f.instance.pk %}<div class="col-12"><a class="btn btn-sm btn-outline-danger py-0" href="{% url 'owner:variant_remove' f.instance.pk %}">Remove This Option</a></div>{% endif %}
+    </div>
+  </div>
+</details>

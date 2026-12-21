@@ -1,0 +1,33 @@
+<section class="pp-sec pp-sec-stock" id="pp{{ product.pk }}-stock" aria-label="Stock">
+  <h3 class="pp-h"><span class="pp-num-badge">1</span> Stock</h3>
+  <p class="small text-muted">Tap a button to say how much is left. It saves the moment you press it. <strong>Low Quantity</strong> puts it on your Stocks list. <strong>Out of Stock</strong> also stops shoppers from buying it.</p>
+  <form class="pp-stock pp-stock-bulk" method="post" action="{% url 'owner:stock_set_product' product.pk %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+    <span class="pp-lab">Everything in this product:</span>
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="normal">Mark All Normal Quantity</button>
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="low">Mark All Low Quantity</button>
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="out">Mark All Out of Stock</button>
+    <span class="pp-stock-fb" role="status" aria-live="polite"></span>
+  </form>
+  <div class="pp-slist">
+  {% for g in groups %}
+    {% for row in g.rows %}
+    <div class="pp-sopt{% if row.v.is_out_of_stock %} is-out{% endif %}" id="pp-stk-{{ row.v.pk }}">
+      <div class="pp-slabel">
+        {% if g.name %}<span class="stk-tag stk-tag-var">{{ g.name }}</span>{% endif %}
+        <strong>{{ row.v.pack_unit|default:"Standard" }}</strong>{% if row.v.contents %} <span class="text-muted">&middot; {{ row.v.contents }}</span>{% endif %}
+      </div>
+      <form class="pp-stock" method="post" action="{% url 'owner:stock_set' row.v.pk %}" data-variant="{{ row.v.pk }}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+        <div class="btn-group stk-seg" role="group" aria-label="Stock of {{ g.name }} {{ row.v.label }}">
+          <button type="submit" name="level" value="normal" class="btn stk-norm{% if row.v.stock_level == 'normal' %} is-on{% endif %}" aria-pressed="{% if row.v.stock_level == 'normal' %}true{% else %}false{% endif %}">Normal Quantity</button>
+          <button type="submit" name="level" value="low" class="btn stk-low{% if row.v.stock_level == 'low' %} is-on{% endif %}" aria-pressed="{% if row.v.stock_level == 'low' %}true{% else %}false{% endif %}">Low Quantity</button>
+          <button type="submit" name="level" value="out" class="btn stk-out{% if row.v.stock_level == 'out' %} is-on{% endif %}" aria-pressed="{% if row.v.stock_level == 'out' %}true{% else %}false{% endif %}">Out of Stock</button>
+        </div>
+        <div class="pp-stock-fb" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+    {% endfor %}
+  {% empty %}<p class="text-muted mb-0">This product has no variants yet. Add one below to track its stock.</p>{% endfor %}
+  </div>
+</section>

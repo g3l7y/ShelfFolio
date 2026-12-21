@@ -1,0 +1,174 @@
+{% extends "owner/base.html" %}
+{% load shop_tags %}
+{% block title %}{% if product %}Edit {{ product.name }}{% else %}Add product{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb mb-2">
+  <li class="breadcrumb-item"><a href="{% url 'owner:products' %}">Products</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{% if product %}{{ product.name }}{% else %}Add product{% endif %}</li>
+</ol></nav>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="sf-pagehead">
+    <div>
+      <h1 class="h3 mb-0">{% if product %}Edit Product{% else %}Add Product{% endif %}</h1>
+      <div class="text-muted">{% if product %}Change the details, the picture, or the variants and prices below.{% else %}Start with the basics. You can add variants and prices right after.{% endif %}</div>
+    </div>
+    {% if product and product.is_active %}<a class="btn btn-outline-secondary" href="{% url 'storefront:product_detail' business.slug product.slug %}" target="_blank" rel="noopener">View in Shop &#8599;</a>{% endif %}
+  </div>
+  {% if product and not product.is_active %}<div class="alert alert-warning py-2">This product is removed (hidden from the shop).</div>{% endif %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="card sf-section mb-4">
+    <div class="card-body">
+      <h2 class="h5 sf-section-h"><span class="sf-num">1</span> Product Details</h2>
+      <div class="row g-4">
+        <div class="col-12 col-md-4 col-lg-3">
+          <div class="sf-photo-box">
+            {% if product %}{% include "owner/_thumb.html" with product=product size="xl" %}{% else %}<div class="sf-photo-empty">Picture preview appears here after you save</div>{% endif %}
+          </div>
+          <div class="small text-muted mt-2">
+            {% if product and product.image %}Picture type: <strong>{{ product.get_image_kind_display }}</strong>. This is the picture shown in your product list.
+            {% elif product %}No picture yet. Upload one below.{% endif %}
+          </div>
+          {% if product and product.image and product.image_kind != "generated" %}<a class="btn btn-sm btn-outline-secondary mt-2" href="{% url 'owner:product_crop' product.pk %}">Adjust crop</a>{% endif %}
+          <div class="small text-muted mt-2">New pictures are cropped automatically to the shape of a shop card. Use "Adjust crop" to move or zoom.</div>
+          <div class="mt-2">{% include "owner/_field.html" with field=form.picture %}</div>
+          {% if form.remove_picture %}<div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="remove_picture" id="{{ form.remove_picture.id_for_label }}"><label class="form-check-label small" for="{{ form.remove_picture.id_for_label }}">{{ form.remove_picture.label|titlecase }}</label></div>{% endif %}
+        </div>
+        <div class="col-12 col-md-8 col-lg-9">
+          <div class="row g-3">
+            <div class="col-12">{% include "owner/_field.html" with field=form.name %}</div>
+            <div class="col-md-6">{% include "owner/_field.html" with field=form.category %}</div>
+            <div class="col-md-6">{% include "owner/_field.html" with field=form.new_category %}</div>
+            <div class="col-md-6">{% include "owner/_field.html" with field=form.brand %}</div>
+            <div class="col-12">{% include "owner/_field.html" with field=form.description %}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card sf-section mb-4">
+    <div class="card-body">
+      <h2 class="h5 sf-section-h">Prices and Selling</h2>
+      <p class="small text-muted">Choose "Use store setting" to follow your store-wide options (<a href="{% url 'owner:account_preferences' %}">Preferences</a>), or Yes/No to decide for this product only.</p>
+      <div class="row g-3">
+        <div class="col-md-6">{% include "owner/_field.html" with field=form.show_pack_price %}</div>
+        <div class="col-md-6">{% include "owner/_field.html" with field=form.show_retail_price %}</div>
+        <div class="col-md-6">{% include "owner/_field.html" with field=form.sell_pack %}</div>
+        <div class="col-md-6">{% include "owner/_field.html" with field=form.sell_retail %}</div>
+      </div>
+    </div>
+  </section>
+
+  {% if formset %}
+  {{ groups.management_form }}
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="alert alert-danger py-2">{{ formset.non_form_errors }}</div>{% endif %}
+  <datalist id="variant-names">{% for n in variant_names %}<option value="{{ n }}">{% endfor %}</datalist>
+
+  <section class="mb-4">
+    <h2 class="h5 sf-section-h"><span class="sf-num">2</span> Variants and What Shoppers Can Buy</h2>
+    <p class="small text-muted">A variant is a color, size or type of this product. Under each variant, "Buy as" lists the ways to buy it: packs (for example 1 REAM, 1 CASE) and "Per piece". Leave a price blank if you do not know it; the product page then says to ask the owner.</p>
+    {% for sec in sections %}
+    {% with gf=sec.gf v=sec.variant %}
+    <div class="card sf-variant mb-3">
+      {% for hidden in gf.hidden_fields %}{{ hidden }}{% endfor %}
+      <div class="card-header sf-variant-head">
+        {% include "owner/_thumb.html" with product=product variant=v %}
+        <div class="flex-grow-1"><strong>{{ gf.initial.orig_name|default:"This product (no variant name)" }}</strong>
+          <div class="small text-muted">{% if v.image %}Has its own picture{% else %}Uses the product picture{% endif %}</div></div>
+      </div>
+      <div class="card-body">
+        {% if gf.errors %}<div class="text-danger small mb-2">{{ gf.errors }}</div>{% endif %}
+        <div class="row g-2 mb-3">
+          <div class="col-12">{% if v.image %}<a class="btn btn-sm btn-outline-secondary mb-2" href="{% url 'owner:variant_crop' v.pk %}">Adjust crop</a>{% endif %}
+            {% include "owner/_field.html" with field=gf.picture %}
+            {% if v.image %}<div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="{{ gf.remove_picture.html_name }}" id="{{ gf.remove_picture.id_for_label }}"><label class="form-check-label small" for="{{ gf.remove_picture.id_for_label }}">{{ gf.remove_picture.label|titlecase }}</label></div>{% endif %}
+          </div>
+        </div>
+        <h3 class="h6">Buy As</h3>
+        <p class="small text-muted mb-2">The options shoppers choose from for this variant. Change an option's name or price and press Save. To add one, open the dashed "+ Add Option" chip and press "Add this option".</p>
+        <div class="sf-opt-grid">
+        {% for f in sec.rows %}
+          {% include "owner/_pack_row.html" %}
+        {% endfor %}
+            <details class="card sf-variant sf-opt" {% if gf.errors %}open{% endif %}>
+              <summary class="card-header sf-variant-head sf-opt-summary">
+                <strong>Per Piece</strong>
+                <span class="sf-opt-sum small text-muted ms-auto">{% if gf.piece_price.value %}{{ gf.piece_price.value|peso }}{% else %}No Price{% endif %}</span>
+              </summary>
+              <div class="card-body">{% include "owner/_field.html" with field=gf.piece_price %}</div>
+            </details>
+            {% if sec.add %}{% with f=sec.add %}{% include "owner/_pack_row.html" with hide_variant=True add_slot=True %}{% endwith %}{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+  </section>
+
+  <section class="mb-4">
+    <h2 class="h5 sf-section-h"><span class="sf-num">3</span> Add a New Variant</h2>
+    <p class="small text-muted mb-2">Use this only to start a new variant. Open the chip below, type the variant's name and its first option, then press "Add this variant". Its card then appears above. To add an option to an existing variant, use "+ Add Option" in that variant.</p>
+    <div class="sf-opt-grid">
+    {% for f in new_rows %}{% include "owner/_pack_row.html" with add_label="+ Add the first option" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="sf-savebar">
+    <button class="btn btn-primary" type="submit">Save Changes</button>
+    <a class="btn btn-outline-secondary" href="{% url 'owner:products' %}">Back to Products</a>
+    {% if product and product.is_active %}<a class="btn btn-outline-danger ms-auto" href="{% url 'owner:product_remove' product.pk %}">Remove Product</a>{% endif %}
+  </div>
+</form>
+<style>
+.sf-opt-summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; list-style: none; padding: .35rem .75rem; }
+.sf-opt:not([open]) > .sf-opt-summary { border-bottom: 0; border-radius: inherit; }
+.sf-opt { margin: 0; }
+.sf-opt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; align-items: start; }
+@media (max-width: 991px) { .sf-opt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575px) { .sf-opt-grid { grid-template-columns: minmax(0, 1fr); } }
+.sf-opt-grid .card-body { padding: .45rem .55rem; }
+.sf-opt-grid .form-label { font-size: .68rem; margin-bottom: 0; }
+.sf-opt-grid .form-control, .sf-opt-grid .form-select { padding: .15rem .4rem; font-size: .8rem; min-height: 0; }
+.sf-opt-grid .form-check-label { font-size: .75rem; }
+.sf-opt-grid .form-check { margin: 0; min-height: 0; }
+.sf-opt-grid .row { --bs-gutter-x: .4rem; --bs-gutter-y: .3rem; }
+.sf-opt-grid textarea.form-control { min-height: 0; }
+.sf-opt-grid .sf-opt-summary { padding: .3rem .6rem; }
+.sf-opt-grid .sf-opt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.sf-opt-grid .sf-opt-sum { white-space: nowrap; }
+.sf-opt-summary::-webkit-details-marker { display: none; }
+.sf-opt-summary::before { content: "\25B8"; }
+details[open] > .sf-opt-summary::before { content: "\25BE"; }
+</style>
+<script>
+document.addEventListener("click", function (e) {
+  var btn = e.target.closest(".sf-cancel");
+  if (!btn) { return; }
+  var card = btn.closest("details.sf-opt");
+  card.querySelectorAll("input[type=text], input[type=number], textarea").forEach(function (i) { i.value = ""; });
+  card.querySelectorAll("input[type=checkbox]").forEach(function (i) { i.checked = i.name.indexOf("in_stock") !== -1; });
+  var t = card.querySelector(".sf-opt-title"); t.textContent = t.dataset.empty;
+  card.querySelector(".sf-opt-sum").textContent = "";
+  card.open = false;
+});
+document.addEventListener("input", function (e) {
+  var el = e.target;
+  if (!el.name) { return; }
+  var card = el.closest("details.sf-opt");
+  if (!card) { return; }
+  if (/-pack_unit$/.test(el.name)) {
+    var t = card.querySelector(".sf-opt-title");
+    t.textContent = el.value || t.dataset.empty || "New Option";
+  } else if (/-pack_price$/.test(el.name) || /-piece_price$/.test(el.name)) {
+    var v = parseFloat(el.value);
+    card.querySelector(".sf-opt-sum").textContent = isNaN(v) ? "No price"
+      : "\u20b1" + v.toLocaleString("en-PH", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+});
+</script>
+{% endblock %}

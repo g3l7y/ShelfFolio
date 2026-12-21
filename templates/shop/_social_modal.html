@@ -1,0 +1,28 @@
+{% load shop_tags %}
+<div class="modal fade" id="sf-social" tabindex="-1" aria-labelledby="sf-social-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="sf-social-title">Connect your social media</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% sfurl 'customer_social' %}">{% csrf_token %}
+        <div class="modal-body">
+          <p>Add the link to your Facebook <strong>profile</strong> so {{ SHOP_NAME }} can reach you on Messenger and you can track and receive updates about your orders.</p>
+          <label class="form-label" for="sf-social-handle">Facebook / Messenger profile link <span class="sf-label-hint">(Optional. So the store can contact you about your orders.)</span></label>
+          <input class="form-control" id="sf-social-handle" name="messenger" maxlength="300" autocomplete="off" inputmode="url" placeholder="https://www.facebook.com/your.name">
+          <p class="text-muted small mt-2 mb-0">This is optional. You can close this window and add it any time in My Account. Open your Facebook profile, copy its link and paste it above. Your order page link and notifications bell work without it.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Maybe later</button>
+          <button type="submit" class="btn btn-primary">Save my link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+  window.addEventListener("load", function () {
+    if (window.bootstrap) new bootstrap.Modal(document.getElementById("sf-social")).show();
+  });
+</script>

@@ -1,0 +1,19 @@
+{% extends "owner/base.html" %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Inbox</h1>
+{% for m in page.object_list %}
+<div class="card mb-2 {% if not m.is_read %}border-warning{% endif %}"><div class="card-body py-2">
+  <div class="d-flex justify-content-between"><strong>{{ m.name }}</strong><small class="text-muted">{{ m.created_at|date:"M j, g:i A" }}</small></div>
+  {% if m.product_name %}<div class="small">About: <strong>{{ m.product_name }}</strong></div>{% endif %}
+  <div>{{ m.message|linebreaksbr }}</div>
+  <div class="small mt-1 d-flex flex-wrap gap-2 align-items-center">
+    {% if m.phone %}<a href="tel:{{ m.phone }}">Call {{ m.phone }}</a><a href="sms:{{ m.phone }}">Text</a>{% endif %}
+    {% if m.email %}<a href="mailto:{{ m.email }}">Email {{ m.email }}</a>{% endif %}
+    <form method="post" action="{% url 'owner:message_read' m.pk %}" class="ms-auto">{% csrf_token %}
+      {% if m.is_read %}<input type="hidden" name="unread" value="1"><button class="btn btn-sm btn-link p-0" type="submit">Mark unread</button>{% else %}<button class="btn btn-sm btn-link p-0" type="submit">Mark read</button>{% endif %}
+    </form>
+  </div>
+</div></div>
+{% empty %}<p class="text-muted">Your inbox is empty. Messages shoppers send you from your store will show up here.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "owner/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="sf-pagehead"><div><h1 class="h3 mb-0">Dashboard</h1><div class="text-muted">Welcome back{% if business %}, {{ business.name }}{% endif %}.</div></div></div>
+
+<div class="alert {% if business.is_published %}alert-success{% else %}alert-info{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+  <div>
+    {% if business.is_published %}Your storefront is <strong>Published</strong>:
+    <a href="{{ storefront_url }}">{{ storefront_url }}</a>
+    {% else %}Your storefront is <strong>Not Published Yet</strong>. Pick a template and publish when you are happy with your products.{% endif %}
+  </div>
+  <a class="btn btn-sm btn-primary" href="{% url 'owner:publish' %}">Template &amp; Publish</a>
+</div>
+
+<h2 class="h6 mt-4">Needs Your Attention</h2>
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+  <div class="col"><a class="card sf-stat text-decoration-none h-100 border-danger" href="{% url 'owner:stocks' %}?tab=out"><div class="card-body"><div class="fs-2 fw-bold text-body">{{ stats.out_of_stock }}</div>Out of Stock</div></a></div>
+  <div class="col"><a class="card sf-stat text-decoration-none h-100 border-warning" href="{% url 'owner:stocks' %}?tab=low"><div class="card-body"><div class="fs-2 fw-bold text-body">{{ stats.low_stock }}</div>Low Quantity</div></a></div>
+  <div class="col"><a class="card sf-stat text-decoration-none h-100 border-warning" href="{% url 'owner:no_price' %}"><div class="card-body"><div class="fs-2 fw-bold text-body">{{ stats.no_price }}</div>No price yet</div></a></div>
+  <div class="col"><a class="card sf-stat text-decoration-none h-100" href="{% url 'owner:needs_review' %}"><div class="card-body"><div class="fs-2 fw-bold text-body">{{ stats.needs_review }}</div>Needs review</div></a></div>
+  <div class="col"><a class="card sf-stat text-decoration-none h-100" href="{% url 'owner:no_picture' %}"><div class="card-body"><div class="fs-2 fw-bold text-body">{{ stats.no_picture }}</div>Products without a picture</div></a></div>
+</div>
+
+<h2 class="h6">Your Catalog</h2>
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+  <div class="col"><a class="card sf-stat text-decoration-none h-100" href="{% url 'owner:products' %}"><div class="card-body"><div class="fs-2 fw-bold text-body">{{ stats.products }}</div>Products</div></a></div>
+  <div class="col"><div class="card sf-stat h-100"><div class="card-body"><div class="fs-2 fw-bold">{{ stats.variants }}</div>Variants</div></div></div>
+  <div class="col"><a class="card sf-stat text-decoration-none h-100" href="{% url 'owner:removed' %}"><div class="card-body"><div class="fs-2 fw-bold text-body">{{ stats.removed }}</div>Removed items</div></a></div>
+</div>
+
+<h2 class="h6">Quick Actions</h2>
+<div class="mb-4 d-flex gap-2 flex-wrap">
+  <a class="btn btn-primary" href="{% url 'owner:product_add' %}">+ Add Product</a>
+  <a class="btn btn-outline-secondary" href="{% url 'owner:products' %}">Browse Products</a>
+  <a class="btn btn-outline-secondary" href="{% url 'owner:export_csv' %}">Download Catalog Backup (CSV)</a>
+  <a class="btn btn-outline-secondary" href="{% url 'owner:import_report' %}">Last Import Report</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-6">
+    <h2 class="h6">Last Import</h2>
+    {% if last_import %}
+      <p class="small mb-0">{{ last_import.timestamp|date:"j M Y, H:i" }} &middot; {{ last_import.rows_read }} rows read,
+        {{ last_import.variants_created }} variants created, {{ last_import.duplicates_merged }} duplicates merged.</p>
+    {% else %}<p class="small text-muted">No import yet.</p>{% endif %}
+  </div>
+  <div class="col-12 col-lg-6">
+    <h2 class="h6">Recently Changed <a class="small" href="{% url 'owner:recent' %}">(All)</a></h2>
+    <ul class="list-unstyled small mb-0">
+      {% for v in recent %}
+        <li class="d-flex gap-2 align-items-center mb-2">{% include "owner/_thumb.html" with product=v.product variant=v %}<span><a href="{% url 'owner:product_edit' v.product_id %}">{{ v.product.name }}</a> ({{ v.label }})<br><span class="text-muted">{{ v.updated_at|timesince }} ago</span></span></li>
+      {% empty %}<li class="text-muted">Nothing edited yet.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

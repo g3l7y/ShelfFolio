@@ -1,0 +1,57 @@
+{% load static shop_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ doc.title }}: {{ doc.subtitle }} | {{ doc.store }}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/shelffolio-favicon.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static_v 'css/printdoc.css' %}">
+</head>
+<body class="pd-body">
+  <a class="pd-skip" href="#doc">Skip to the list</a>
+  <header class="pd-toolbar">
+    <a class="pd-back" href="{{ back_url }}"><span aria-hidden="true">&lsaquo;</span> {{ back_label }}</a>
+    <div class="pd-actions">
+      <button type="button" class="pd-btn pd-btn-main" id="pd-print">Print</button>
+      <button type="button" class="pd-btn" id="pd-image">Save as image</button>
+    </div>
+    <p class="pd-help" id="pd-status" role="status" aria-live="polite">Press <strong>Print</strong> to print this page, or <strong>Save as image</strong> to download a picture you can keep or send.</p>
+  </header>
+
+  <main id="doc" class="pd-paper" tabindex="-1">
+    <div class="pd-head">
+      <p class="pd-store">{{ doc.store }}</p>
+      <h1 class="pd-title">{{ doc.title }}</h1>
+      <p class="pd-subtitle">{{ doc.subtitle }}</p>
+    </div>
+    {% if doc.meta %}<dl class="pd-meta">{% for label, value in doc.meta %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
+
+    {% for section in doc.sections %}
+    <section class="pd-section">
+      <h2>{{ section.heading }}</h2>
+      {% if section.trows %}
+      <table class="pd-table">
+        <thead><tr>{% for col in section.columns %}<th scope="col" class="pd-{{ col.align }}" style="width:{{ col.pct }}%">{{ col.label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for cells in section.trows %}
+          <tr>{% for c in cells %}<td class="pd-{{ c.align }}">{% if c.box %}<span class="pd-box" aria-hidden="true"></span>{% else %}{% if c.main %}<span class="pd-main">{{ c.main }}</span>{% endif %}{% if c.sub %}<span class="pd-sub">{{ c.sub }}</span>{% endif %}{% endif %}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="pd-empty">Nothing to show here.</p>{% endif %}
+    </section>
+    {% endfor %}
+
+    {% if doc.totals %}
+    <dl class="pd-totals">{% for label, value in doc.totals %}<div{% if forloop.last %} class="pd-grand"{% endif %}><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+    {% endif %}
+    {% if doc.note %}<p class="pd-note">{{ doc.note }}</p>{% endif %}
+  </main>
+
+  {{ doc_json|json_script:"doc-data" }}
+  <script src="{% static_v 'js/printdoc.js' %}"></script>
+</body>
+</html>

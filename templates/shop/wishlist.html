@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static shop_tags %}
+{% block title %}My wishlist{% endblock %}
+{% block content %}
+<h1 class="sf-page-title">My Wishlist{% if items %} <span class="sf-title-count">({{ items|length }} item{{ items|length|pluralize }})</span>{% endif %}</h1>
+{% if not items %}
+  <div class="sf-empty">
+    <h2>Your Wishlist Is Empty</h2>
+    <p>Tap the heart on any product to save it here.</p>
+    <a class="sf-btn sf-btn-cta" href="{% sfurl 'shop' %}">Browse Products</a>
+  </div>
+{% else %}
+  <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 sf-grid">
+    {% for p in items %}{% include "shop/_card.html" %}{% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

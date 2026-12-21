@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% load static shop_tags %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% sfurl 'home' %}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% sfurl 'category' product.category.slug %}">{{ product.category.name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+  </ol>
+</nav>
+
+<div class="sf-pdp">
+  <div class="sf-pdp-gallery">
+    <div class="sf-pdp-photo">
+      {% if product.image %}
+        <img id="main-photo" src="{{ product.image.url }}" data-default="{{ product.image.url }}" alt="{{ product.name }}" width="800" height="800">
+      {% else %}
+        <img id="main-photo" class="is-placeholder" src="{% static 'img/placeholder.svg' %}" data-default="{% static 'img/placeholder.svg' %}" alt="{{ product.name }}">
+      {% endif %}
+    </div>
+    {% if product.image and product.image_kind == "generated" %}
+      <div class="small text-muted mt-2"><span class="sf-card-flag sf-flag-inline">Illustration</span> The actual item may look different.</div>
+    {% endif %}
+  </div>
+
+  <div class="sf-pdp-info">
+    <div class="sf-pdp-meta">
+      <a href="{% sfurl 'category' product.category.slug %}">{{ product.category.name }}</a>{% if product.brand %} &middot; <a href="{% sfurl 'shop' %}?brand={{ product.brand|urlencode }}">{{ product.brand }}</a>{% endif %}
+    </div>
+    <h1 class="sf-pdp-title">{{ product.name }}</h1>
+    {% include "shop/_heart.html" %}
+    {% if all_out %}<span class="sf-stock sf-stock-out">Out of stock</span>{% else %}<span class="sf-stock sf-stock-in" id="pp-instock">In stock</span>{% endif %}
+    {% if product.description %}<p class="sf-pdp-desc">{{ product.description }}</p>{% endif %}
+
+    <div class="sf-buybox">
+      <div id="price-panel" class="sf-price-panel" aria-live="polite">
+        <div class="sf-price-label" id="pp-label"></div>
+        {% if P_SHOW_PACK %}<div class="sf-price-big" id="pp-pack"></div>{% endif %}
+        {% if P_SHOW_PIECE %}<div class="sf-price-piece" id="pp-piece"></div>{% endif %}
+        <div class="sf-price-none d-none" id="pp-nopr"><a href="{% sfurl 'contact' %}?product={{ product.slug|urlencode }}" id="pp-ask" data-base="{% sfurl 'contact' %}?product={{ product.slug|urlencode }}">Price not available. Ask the owner.</a></div>
+        <span class="sf-stock sf-stock-out d-none" id="pp-stock">Out of stock</span>
+      </div>
+
+      {% if groups|length > 1 %}
+      <fieldset class="sf-sizes" id="variant-picker">
+        <legend id="size-legend">Choose a Variant</legend>
+        <div class="sf-size-grid" role="radiogroup" aria-labelledby="size-legend">
+          {% for g in groups %}
+          <label class="sf-size{% if g.all_out %} is-out{% endif %}">
+            <input type="radio" name="variant_group" value="{{ g.name }}" {% if g.name == default_group %}checked{% endif %}>
+            <span class="sf-size-name">{{ g.name|default:"Standard" }}</span>
+            {% if g.all_out %}<span class="sf-size-out">Out of Stock</span>{% endif %}
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+
+      {% if P_SELL_PACK or P_SELL_RETAIL %}
+      <form method="post" action="{% sfurl 'cart_add' %}" id="buy-form">
+        {% csrf_token %}
+        <input type="hidden" name="variant" id="buy-variant" value="{{ default_variant.pk }}">
+        <input type="hidden" name="mode" id="buy-mode-value" value="{% if P_SELL_PACK %}pack{% else %}piece{% endif %}">
+        <div class="sf-buy-fields">
+          <div>
+            <label for="buy-as" class="sf-field-label">Buy As</label>
+            <select id="buy-as" class="form-select"></select>
+          </div>
+          <div>
+            <label for="buy-qty" class="sf-field-label">Quantity</label>
+            <div class="sf-qty">
+              <button type="button" class="sf-qty-btn" data-step="-1" aria-label="Decrease quantity">&minus;</button>
+              <input type="number" name="qty" id="buy-qty" value="1" min="1" max="999" class="form-control">
+              <button type="button" class="sf-qty-btn" data-step="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="sf-buy-actions">
+          <button type="submit" class="sf-btn sf-btn-cta" id="btn-cart">Add to Cart</button>
+          <button type="submit" name="buy_now" value="1" class="sf-btn sf-btn-dark" id="btn-buy">Buy Now</button>
+        </div>
+        <div class="small text-muted mt-2 d-none" id="buy-note">This can't be bought this way right now.</div>
+      </form>
+      {% endif %}
+      <ul class="sf-assure">
+        <li>Prices may change. Please confirm with the store.</li>
+        {% if business.contact_number %}<li>Questions? Call {{ business.contact_number }}</li>{% endif %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% if related %}
+<section class="sf-section">
+  <div class="sf-section-head"><h2>More in {{ product.category.name }}</h2><a href="{% sfurl 'category' product.category.slug %}">See all &rsaquo;</a></div>
+  <div class="row row-cols-2 row-cols-md-4 g-3 sf-grid">
+    {% for p in related %}{% include "shop/_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# Variant data for the price panel. Only customer-safe fields are included (no notes). #}
+{{ variant_data|json_script:"variant-data" }}
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("variant-data").textContent);
+  var ids = Object.keys(data).sort(function (a, b) { return data[a].n - data[b].n; });
+  var radios = document.querySelectorAll('input[name="variant_group"]');
+  var picker = document.getElementById("variant-picker");
+  var buyAs = document.getElementById("buy-as");
+  var sellPack = {{ P_SELL_PACK|yesno:"true,false" }};
+  var sellPiece = {{ P_SELL_RETAIL|yesno:"true,false" }};
+  var showPiece = {{ P_SHOW_PIECE|yesno:"true,false" }};
+  var group = "{{ default_group|escapejs }}";
+  var current = String({{ default_variant.pk }});  // the pack level, or "piece"
+
+  function inGroup(g) { return ids.filter(function (i) { return data[i].group === g; }); }
+  // Per piece needs no pack choice: use the first size in the group that can be sold that way.
+  function pieceVariant(g) {
+    var list = inGroup(g), pick = null;
+    list.forEach(function (i) { if (!pick && data[i].can_piece && !data[i].out) { pick = i; } });
+    list.forEach(function (i) { if (!pick && data[i].can_piece) { pick = i; } });
+    list.forEach(function (i) { if (!pick && data[i].piece_set) { pick = i; } });
+    return pick;
+  }
+  function buildOptions() {
+    if (!buyAs) { return; }
+    var prevUnit = current === "piece" ? "piece" : (data[current] || {}).unit;
+    buyAs.innerHTML = "";
+    var opts = [];
+    if (sellPack) { inGroup(group).forEach(function (i) {
+      opts.push({ value: i, text: data[i].unit, off: !data[i].can_pack, unit: data[i].unit });
+    }); }
+    if (sellPiece && pieceVariant(group)) {
+      opts.push({ value: "piece", text: "Per piece", off: false, unit: "piece" });
+    }
+    opts.forEach(function (o) {
+      var el = document.createElement("option");
+      el.value = o.value; el.textContent = o.text;
+      buyAs.appendChild(el);
+    });
+    var pick = opts.filter(function (o) { return !o.off && o.unit === prevUnit; })[0]
+            || opts.filter(function (o) { return !o.off; })[0] || opts[0];
+    if (pick) { buyAs.value = pick.value; current = pick.value; }
+  }
+  function render() {
+    var piece = current === "piece";
+    var id = piece ? pieceVariant(group) : current;
+    var v = data[id];
+    var pack = document.getElementById("pp-pack");
+    var small = document.getElementById("pp-piece");
+    var label = document.getElementById("pp-label");
+    var prefix = group ? group + " - " : "";
+    if (piece) {
+      label.textContent = prefix + "Per piece";
+      if (pack) { pack.textContent = v.piece_set && showPiece ? v.piece : ""; }
+      if (small) { small.textContent = ""; }
+    } else {
+      label.textContent = prefix + v.unit;
+      if (pack) { pack.textContent = v.pack_set ? v.pack : ""; }
+      if (small) { small.textContent = (showPiece && v.piece) ? v.piece + " per piece" : ""; }
+    }
+    document.getElementById("pp-nopr").classList.toggle("d-none", piece ? v.piece_set : v.pack_set);
+    var ask = document.getElementById("pp-ask");
+    if (ask) { ask.href = ask.dataset.base + "&variant=" + id; }
+    var bv = document.getElementById("buy-variant");
+    if (bv) {
+      bv.value = id;
+      document.getElementById("buy-mode-value").value = piece ? "piece" : "pack";
+      var ok = piece ? v.can_piece : v.can_pack;
+      var priced = piece ? v.piece_set : v.pack_set;
+      document.getElementById("buy-note").textContent = (priced === false)
+        ? "No price yet for this option. Please ask the owner."
+        : "This can't be bought this way right now.";
+      document.getElementById("btn-cart").disabled = !ok;
+      document.getElementById("btn-buy").disabled = !ok;
+      document.getElementById("buy-note").classList.toggle("d-none", ok);
+    }
+    document.getElementById("pp-stock").classList.toggle("d-none", !v.out);
+    var inStock = document.getElementById("pp-instock");
+    if (inStock) { inStock.classList.toggle("d-none", !!v.out); }
+    var photo = document.getElementById("main-photo");
+    if (photo) {
+      var withImg = inGroup(group).filter(function (i) { return data[i].img; })[0];
+      photo.src = v.img || (withImg && data[withImg].img) || photo.dataset.default;
+    }
+  }
+  Array.prototype.forEach.call(radios, function (r) {
+    r.addEventListener("change", function () { if (r.checked) { group = r.value; buildOptions(); render(); } });
+  });
+  if (buyAs) { buyAs.addEventListener("change", function () { current = buyAs.value; render(); }); }
+  document.querySelectorAll(".sf-qty-btn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var q = document.getElementById("buy-qty");
+      var n = (parseInt(q.value, 10) || 1) + parseInt(b.dataset.step, 10);
+      q.value = Math.min(999, Math.max(1, n));
+    });
+  });
+  buildOptions();
+  if (!buyAs) { current = inGroup(group)[0]; }
+  render();
+})();
+</script>
+{% endblock %}

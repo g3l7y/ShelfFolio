@@ -1,0 +1,60 @@
+{% extends "platform/base.html" %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<div class="sf-auth-wrap py-5"><div class="container"><div class="row justify-content-center py-4">
+  <div class="col-12 col-sm-9 col-md-6 col-lg-5 col-xl-4">
+    <div class="sf-auth-card">
+      <div class="sf-eyebrow">Business owners</div>
+      <h1 class="h3 mb-1">Forgot Password</h1>
+      <div class="sf-orn start">&#10059;</div>
+      {% if stage == 'start' %}
+        <p class="text-muted mb-3">Type your email, username or business name. We will email a 6-digit code to the address on the account.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="start">
+          <div class="mb-3">
+            <label class="form-label" for="{{ start_form.identifier.id_for_label }}">{{ start_form.identifier.label }}</label>
+            {{ start_form.identifier }}
+            {% for e in start_form.identifier.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Send Me a Code</button>
+        </form>
+      {% elif stage == 'code' %}
+        <p class="text-muted mb-3">Type the 6-digit code we emailed for <strong>{{ ident }}</strong>. It works once and expires in 10 minutes.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="verify">
+          <div class="mb-3">
+            <label class="form-label" for="{{ code_form.code.id_for_label }}">{{ code_form.code.label }}</label>
+            {{ code_form.code }}
+            {% for e in code_form.code.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Verify Code</button>
+        </form>
+        <form method="post" class="mt-3 small">
+          {% csrf_token %}
+          <input type="hidden" name="identifier" value="{{ ident }}">
+          <button class="btn btn-link p-0 small" type="submit" name="action" value="start">Send a new code</button>
+          &middot;
+          <button class="btn btn-link p-0 small" type="submit" name="action" value="restart">Use a different account</button>
+        </form>
+      {% else %}
+        <p class="text-muted mb-3">Code accepted. Choose your new password.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save">
+          {% for f in new_form %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+            {{ f }}
+            {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          {% endfor %}
+          <button class="btn btn-primary w-100" type="submit">Change Password</button>
+        </form>
+      {% endif %}
+      <p class="small text-muted mt-3 mb-0"><a href="{% url 'owner:login' %}">Back to log in</a></p>
+    </div>
+  </div>
+</div></div></div>
+{% endblock %}

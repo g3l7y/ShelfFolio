@@ -1,0 +1,16 @@
+{% load shop_tags %}
+<form class="pp-form pp-gform" id="pp{{ product.pk }}-gf-{{ g.key }}" method="post" enctype="multipart/form-data" action="{% url 'owner:panel_group' product.pk %}" data-structure-if-renamed>
+  {% csrf_token %}{{ g.form.orig_name }}
+  {% if g.form.non_field_errors %}<div class="pp-errors" role="alert">{{ g.form.non_field_errors }}</div>{% endif %}
+  <div class="pp-ghead">
+    <div class="pp-gthumb">{% include "owner/_thumb.html" with product=product variant=g.shown size="lg" %}</div>
+    <div class="pp-gfields">
+      <div class="pp-gname">{% include "owner/_field.html" with field=g.form.variant_name help="Leave empty if this product has only one kind." %}</div>
+      <div>{% include "owner/_field.html" with field=g.form.piece_price %}</div>
+      <div class="pp-gpic">{% include "owner/_field.html" with field=g.form.picture %}
+        {% if g.has_image %}<div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="{{ g.form.remove_picture.html_name }}" id="{{ g.form.remove_picture.id_for_label }}"><label class="form-check-label" for="{{ g.form.remove_picture.id_for_label }}">{{ g.form.remove_picture.label|titlecase }}</label></div>
+        <a class="btn btn-sm btn-outline-secondary mt-1" href="{% url 'owner:variant_crop' g.shown.pk %}?next={{ next_url|urlencode }}">Adjust Crop</a>{% endif %}</div>
+    </div>
+  </div>
+  {% include "owner/_pp_savebar.html" with label="Save Variant" section="grp" ref=g.name %}
+</form>

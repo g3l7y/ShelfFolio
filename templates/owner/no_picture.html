@@ -1,0 +1,18 @@
+{% extends "owner/base.html" %}
+{% block title %}No Picture{% endblock %}
+{% block content %}
+<h1 class="h4">Products Without a Picture <span class="badge text-bg-secondary">{{ page.paginator.count }}</span></h1>
+{% include "owner/_controls.html" %}
+<div class="table-responsive">
+<table class="sf-fixed table table-sm align-middle">
+  <colgroup><col style="width:44%"><col style="width:24%"><col style="width:16%"><col style="width:16%"></colgroup>
+  <thead><tr><th>Product</th><th>Category</th><th>Brand</th><th></th></tr></thead>
+  <tbody>
+  {% for p in page %}
+    <tr><td class="sf-prod-cell"><div class="sf-prod">{% include "owner/_thumb.html" with product=p %}<div class="sf-prod-name"><a href="{% url 'owner:product_edit' p.pk %}">{{ p.name }}</a></div></div></td><td>{{ p.category.name }}</td><td>{{ p.brand|default:"" }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'owner:product_edit' p.pk %}">Edit</a></td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Every product has a picture.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "owner/_pager.html" %}
+{% endblock %}

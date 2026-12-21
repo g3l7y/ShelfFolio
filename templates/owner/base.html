@@ -1,0 +1,62 @@
+{% load static shop_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Owner{% endblock %} | {{ SHOP_NAME }} owner area</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="icon" type="image/png" href="{% static 'img/shelffolio-favicon.png' %}">
+  <link href="{% static_v 'css/shelffolio.css' %}" rel="stylesheet">
+  <link href="{% static_v 'css/popup.css' %}" rel="stylesheet">
+  <script>if (window.HTMLDialogElement) document.documentElement.classList.add("sf-js");</script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+</head>
+<body class="sf-app" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="visually-hidden-focusable" href="#main">Skip to content</a>
+  {% with url_name=request.resolver_match.url_name %}
+  <div class="sf-topbar">
+    <button class="btn btn-sm btn-outline-light" type="button" data-bs-toggle="offcanvas"
+            data-bs-target="#sf-menu" aria-controls="sf-menu" aria-label="Open menu">&#9776; Menu</button>
+    <span class="fw-bold">ShelfFolio</span>
+  </div>
+  <div class="sf-shell">
+    <aside class="sf-sidebar d-none d-lg-flex" aria-label="Main">
+      {% include "owner/_sidebar.html" %}
+    </aside>
+    <div class="offcanvas offcanvas-start sf-offcanvas" tabindex="-1" id="sf-menu" aria-label="Menu">
+      <div class="offcanvas-body p-0">
+        <div class="sf-sidebar">{% include "owner/_sidebar.html" %}</div>
+      </div>
+    </div>
+    <div class="sf-main">
+      <main id="main" class="sf-content" tabindex="-1">
+        {% for message in messages %}
+          <div class="sf-pop-src alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} py-2" data-pop="{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+        {% if owner_missing_contact or owner_missing_email %}{% if request.resolver_match.url_name != "account_details" %}
+          <div class="sf-pop-src alert alert-warning py-2" data-pop="warning" data-once="contact-{{ business.pk }}" role="alert">
+            Please add your {% if owner_missing_contact and owner_missing_email %}contact number and email address{% elif owner_missing_contact %}contact number{% else %}email address{% endif %} to your account.
+            <a class="alert-link" href="{% url 'owner:account_details' %}">Add it now</a>
+          </div>{% endif %}{% endif %}
+        {% if owner_pickup_missing and request.resolver_match.url_name != "account_preferences" %}
+          <div class="sf-pop-src alert alert-warning py-2" data-pop="warning" data-once="pickup-{{ business.pk }}" role="alert">
+            Pickup is on, but shoppers aren't told where to collect their orders. Please add your pickup address and hours.
+            <a class="alert-link" href="{% url 'owner:account_preferences' %}">Add it now</a>
+          </div>{% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% endwith %}
+  {% if owner_show_connect_prompt %}{% include "owner/_connect_modal.html" %}{% endif %}
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% if owner_show_connect_prompt %}<script>new bootstrap.Modal(document.getElementById("sf-connect")).show();</script>{% endif %}
+  <script src="{% static_v 'js/popup.js' %}"></script>
+  <script src="{% static 'js/table-labels.js' %}"></script>
+  <script src="{% static 'js/motion.js' %}" defer></script>
+</body>
+</html>

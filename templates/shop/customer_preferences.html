@@ -1,0 +1,45 @@
+{% extends "shop/_settings_base.html" %}
+{% load shop_tags %}
+{% block title %}Settings: Preferences{% endblock %}
+{% block settings_body %}
+    <header class="sf-acct-head">
+      <div class="sf-acct-who">
+        <div class="sf-eyebrow-sf">Settings</div>
+        <h1>Preferences</h1>
+        <p class="text-muted small mb-0">Choose what {{ SHOP_NAME }} may send you. Each switch saves the moment you tap it.</p>
+      </div>
+      <span class="sf-saved" id="sf-saved" role="status" aria-live="polite" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span id="sf-saved-text">Saved</span></span>
+    </header>
+    <form method="post" id="sf-prefs" action="{% sfurl 'customer_preferences' %}" data-url="{% sfurl 'customer_preferences' %}">{% csrf_token %}
+      <h2 class="sf-acct-section">Notifications</h2>
+      <ul class="sf-pref-list">
+        {% for r in rows %}
+        <li class="sf-pref">
+          <div class="sf-pref-text"><label for="pref-{{ r.name }}"><strong>{{ r.title }}</strong></label><small>{{ r.text }}</small></div>
+          <label class="sf-switch"><input type="checkbox" role="switch" id="pref-{{ r.name }}" name="{{ r.name }}" {% if r.on %}checked{% endif %}><span class="sf-switch-track" aria-hidden="true"></span></label>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="sf-ro-note">Security messages, such as verification codes and alerts when your username, email, number or password changes, are always sent.</p>
+      <noscript><button class="sf-btn sf-btn-cta sf-acct-save" type="submit">Save preferences</button></noscript>
+    </form>
+{% endblock %}
+{% block settings_scripts %}
+<script>
+(function () {
+  var form = document.getElementById("sf-prefs"), badge = document.getElementById("sf-saved"), text = document.getElementById("sf-saved-text"), timer;
+  function show(msg, bad) { text.textContent = msg; badge.classList.toggle("sf-saved-bad", !!bad); badge.hidden = false; clearTimeout(timer); timer = setTimeout(function () { badge.hidden = true; }, 2200); }
+  form.addEventListener("change", function (e) {
+    var box = e.target; if (box.type !== "checkbox") return;
+    var body = new URLSearchParams({ name: box.name, value: box.checked ? "on" : "off", csrfmiddlewaretoken: form.querySelector("[name=csrfmiddlewaretoken]").value });
+    box.disabled = true;
+    fetch(form.dataset.url, { method: "POST", body: body, credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
+      .then(function (res) { if (res[0] && res[1].ok) { show("Saved"); } else { box.checked = !box.checked; show("Could not save. Try again.", true); } })
+      .catch(function () { box.checked = !box.checked; show("Could not save. Check your connection.", true); })
+      .finally(function () { box.disabled = false; });
+  });
+})();
+</script>
+{% endblock %}

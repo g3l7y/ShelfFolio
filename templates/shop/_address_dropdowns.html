@@ -1,0 +1,4 @@
+{# Province, City or municipality, Barangay as three columns. Put it inside a <div class="row">. Needs: form, field_template; optional: col. #}
+<div class="{{ col|default:'col-md-4' }}">{% include field_template with field=form.province %}</div>
+<div class="{{ col|default:'col-md-4' }}">{% include field_template with field=form.city %}</div>
+<div class="{{ col|default:'col-md-4' }}">{% include field_template with field=form.barangay %}</div>

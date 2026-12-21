@@ -1,0 +1,8 @@
+{# Save button, the "unsaved" hint and the saved / error message of one form. Pass label, section and (optional) ref. #}
+<div class="pp-actions">
+  <button type="submit" class="btn btn-primary">{{ label|default:"Save" }}</button>
+  <span class="pp-dirty">Unsaved changes</span>
+  {% if fb and fb.section == section and fb.ref == ref %}
+  <div class="pp-fb pp-fb-{{ fb.kind }}" role="{% if fb.kind == 'bad' %}alert{% else %}status{% endif %}" aria-live="polite">{% if fb.kind == "ok" %}&#10003; {% endif %}{{ fb.text }}</div>
+  {% else %}<div class="pp-fb" role="status" aria-live="polite"></div>{% endif %}
+</div>

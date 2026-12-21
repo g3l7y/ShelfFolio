@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-5">We Can't Find That Page</h1>
+  <p class="lead">The link may be old, or the product may have been removed.</p>
+  {% if business %}
+  <a class="btn btn-primary" href="{% url 'storefront:home' business.slug %}">Back to the Shop</a>
+  <a class="btn btn-outline-secondary" href="{% url 'storefront:shop' business.slug %}">Browse All Products</a>
+  {% else %}
+  <a class="btn btn-primary" href="{% url 'accounts:landing' %}">Back to ShelfFolio</a>
+  {% endif %}
+</div>
+{% endblock %}

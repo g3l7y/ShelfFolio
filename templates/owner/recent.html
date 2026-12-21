@@ -1,0 +1,18 @@
+{% extends "owner/base.html" %}
+{% block title %}Recently Changed{% endblock %}
+{% block content %}
+<h1 class="h4">Recently Changed <span class="badge text-bg-secondary">{{ page.paginator.count }}</span></h1>
+<p class="small text-muted">Variants you edited after the import, newest first.</p>
+<table class="sf-fixed table table-sm align-middle">
+  <colgroup><col style="width:34%"><col style="width:26%"><col style="width:16%"><col style="width:24%"></colgroup>
+  <thead><tr><th>Product</th><th>Variant</th><th class="text-end">Pack Price</th><th>Changed</th></tr></thead>
+  <tbody>
+  {% for v in page %}
+    <tr><td class="sf-prod-cell"><div class="sf-prod">{% include "owner/_thumb.html" with product=v.product variant=v %}<div class="sf-prod-name"><a href="{% url 'owner:product_edit' v.product_id %}">{{ v.product.name }}</a></div></div></td><td>{{ v.label }}</td>
+      <td class="text-end">{% if v.pack_price is not None %}₱{{ v.pack_price }}{% else %}-{% endif %}</td>
+      <td class="text-nowrap">{{ v.updated_at|date:"j M Y H:i" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Nothing edited yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% include "owner/_pager.html" %}
+{% endblock %}

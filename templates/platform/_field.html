@@ -1,0 +1,6 @@
+{% load shop_tags %}<div class="mb-3">
+  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label|titlecase }}</label>
+  {{ field }}
+  {% if field.name == "business_type_other" %}<div class="form-text">Only needed when you choose Others.</div>{% endif %}
+  {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+</div>

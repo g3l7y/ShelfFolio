@@ -1,0 +1,27 @@
+{% load static shop_tags %}
+<div class="col">
+  <article class="sf-card product-card h-100">
+    <a class="sf-card-media" href="{% sfurl 'product_detail' p.slug %}" tabindex="-1" aria-hidden="true">
+      {% if p.image %}
+        <img src="{% if p.thumbnail %}{{ p.thumbnail.url }}{% else %}{{ p.image.url }}{% endif %}" alt="{{ p.name }}" width="320" height="320" loading="lazy" decoding="async">
+      {% else %}
+        <img src="{% static 'img/placeholder.svg' %}" alt="{{ p.name }}" width="320" height="320" loading="lazy" class="is-placeholder">
+      {% endif %}
+      {% if p.image and p.image_kind == "generated" %}<span class="sf-card-flag">Illustration</span>{% endif %}
+      {% if p.n_variants and not p.n_available %}<span class="sf-card-flag sf-card-flag-out">Out of stock</span>{% endif %}
+    </a>
+    {% include "shop/_heart.html" with product=p card=True %}
+    <div class="sf-card-body">
+      {% if p.brand %}<div class="sf-card-brand">{{ p.brand }}</div>{% else %}<div class="sf-card-brand">{{ p.category.name }}</div>{% endif %}
+      <h2 class="sf-card-title"><a href="{% sfurl 'product_detail' p.slug %}">{{ p.name }}</a></h2>
+      <div class="sf-card-price">
+        {% if p.n_variants and not p.n_available %}
+          <span class="sf-price-muted">Currently unavailable</span>
+        {% elif p.price_from is not None %}
+          <span class="sf-price">from {{ p.price_from|peso }}</span>
+        {% endif %}
+      </div>
+      <div class="sf-card-sizes">{% if p.n_groups > 1 %}{{ p.n_groups }} variants available{% endif %}</div>
+    </div>
+  </article>
+</div>

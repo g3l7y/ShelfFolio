@@ -1,0 +1,14 @@
+{% extends "owner/base.html" %}
+{% block title %}Confirm{% endblock %}
+{% block content %}
+<div class="col-12 col-md-8 col-lg-6">
+  <h1 class="h4">{{ title }}</h1>
+  <p>{{ message }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for name, value in hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <button class="btn {% if danger %}btn-danger{% else %}btn-primary{% endif %}" type="submit">{{ action_label }}</button>
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

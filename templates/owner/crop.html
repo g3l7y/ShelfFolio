@@ -1,0 +1,63 @@
+{% extends "owner/base.html" %}
+{% block title %}Adjust picture{% endblock %}
+{% block content %}
+<div class="col-12 col-md-9 col-lg-7">
+  <h1 class="h4">{{ title }}</h1>
+  <p class="text-muted">Shop cards show the picture in a fixed shape. Drag the picture to move it, or use the sliders, then press Save crop. The box below is exactly what shoppers see.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div id="crop-frame" class="sf-crop-frame mb-3" style="aspect-ratio: {{ ratio_w }} / {{ ratio_h }};">
+      <img id="crop-img" src="{{ source_url }}" alt="Picture to crop" draggable="false">
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-sm-4"><label class="form-label" for="crop-zoom">Zoom</label>
+        <input class="form-range" type="range" id="crop-zoom" name="zoom" min="1" max="4" step="0.05" value="{{ zoom|stringformat:'.2f' }}"></div>
+      <div class="col-12 col-sm-4"><label class="form-label" for="crop-x">Left / right</label>
+        <input class="form-range" type="range" id="crop-x" name="x" min="0" max="1" step="0.01" value="{{ x|stringformat:'.2f' }}"></div>
+      <div class="col-12 col-sm-4"><label class="form-label" for="crop-y">Up / down</label>
+        <input class="form-range" type="range" id="crop-y" name="y" min="0" max="1" step="0.01" value="{{ y|stringformat:'.2f' }}"></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Save crop</button>
+    <button class="btn btn-outline-secondary" type="button" id="crop-reset">Reset (center)</button>
+    <a class="btn btn-outline-secondary" href="{{ back }}">Cancel</a>
+  </form>
+</div>
+<style>
+  .sf-crop-frame { position: relative; overflow: hidden; width: 100%; max-width: 24rem; background: #fff; border: 1px solid #ccc; border-radius: 8px; cursor: grab; touch-action: none; }
+  .sf-crop-frame img { position: absolute; max-width: none; user-select: none; }
+</style>
+<script>
+(function () {
+  var frame = document.getElementById("crop-frame"), img = document.getElementById("crop-img");
+  var zoom = document.getElementById("crop-zoom"), xs = document.getElementById("crop-x"), ys = document.getElementById("crop-y");
+  // Same rule as the server: the crop box is the biggest card-shaped box that fits, divided by zoom;
+  // x and y (0..1) choose where it sits in the spare room.
+  function layout() {
+    var fw = frame.clientWidth, fh = frame.clientHeight, w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return;
+    var scale = Math.max(fw / w, fh / h) * parseFloat(zoom.value);
+    var iw = w * scale, ih = h * scale;
+    img.style.width = iw + "px"; img.style.height = ih + "px";
+    img.style.left = (-parseFloat(xs.value) * (iw - fw)) + "px";
+    img.style.top = (-parseFloat(ys.value) * (ih - fh)) + "px";
+  }
+  [zoom, xs, ys].forEach(function (el) { el.addEventListener("input", layout); });
+  img.addEventListener("load", layout); window.addEventListener("resize", layout);
+  if (img.complete) layout();
+  var drag = null;
+  frame.addEventListener("pointerdown", function (e) {
+    drag = { px: e.clientX, py: e.clientY, x: parseFloat(xs.value), y: parseFloat(ys.value) };
+    frame.setPointerCapture(e.pointerId); frame.style.cursor = "grabbing";
+  });
+  frame.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var spareX = parseFloat(img.style.width) - frame.clientWidth, spareY = parseFloat(img.style.height) - frame.clientHeight;
+    if (spareX > 1) xs.value = Math.min(1, Math.max(0, drag.x - (e.clientX - drag.px) / spareX));
+    if (spareY > 1) ys.value = Math.min(1, Math.max(0, drag.y - (e.clientY - drag.py) / spareY));
+    layout();
+  });
+  frame.addEventListener("pointerup", function () { drag = null; frame.style.cursor = "grab"; });
+  document.getElementById("crop-reset").addEventListener("click", function () { zoom.value = 1; xs.value = 0.5; ys.value = 0.5; layout(); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "owner/_account_base.html" %}
+{% block title %}Settings: Account Details{% endblock %}
+{% block account_body %}
+    <header class="sf-set-head">
+      <div>
+        <div class="sf-set-eyebrow">Settings</div>
+        <h1>Account Details</h1>
+        <p class="text-muted small mb-0">{% if business.email %}{{ business.email }} &middot; {% endif %}Member since {{ business.created_at|date:"M j, Y" }}</p>
+      </div>
+    </header>
+    <form method="post" novalidate>{% csrf_token %}
+      <h2 class="sf-set-section">Your business <small>Name, email and number are changed under <a href="{% url 'owner:account_credentials' %}">Account Credentials</a>.</small></h2>
+      <div class="row">
+        <div class="col-lg-4 col-sm-6">
+          <div class="mb-3"><span class="form-label d-block" id="ro-name-l">Business Name</span>
+            <div class="sf-ro-box" id="ro-name" role="textbox" aria-readonly="true" aria-labelledby="ro-name-l">{{ business.name }}</div></div>
+        </div>
+        <div class="col-lg-4 col-sm-6">
+          {% if form.email %}{% include "owner/_acct_field.html" with field=form.email %}{% else %}
+          <div class="mb-3"><span class="form-label d-block" id="ro-email-l">Email</span>
+            <div class="sf-ro-box" id="ro-email" role="textbox" aria-readonly="true" aria-labelledby="ro-email-l">{{ business.email }}</div></div>{% endif %}
+        </div>
+        <div class="col-lg-4 col-sm-6">
+          {% if form.contact_number %}{% include "owner/_acct_field.html" with field=form.contact_number %}{% else %}
+          <div class="mb-3"><span class="form-label d-block" id="ro-phone-l">Contact Number</span>
+            <div class="sf-ro-box" id="ro-phone" role="textbox" aria-readonly="true" aria-labelledby="ro-phone-l">{{ business.contact_number }}</div></div>{% endif %}
+        </div>
+      </div>
+      <h2 class="sf-set-section">Facebook &amp; Messenger <small>Shoppers get tap-to-open buttons on your store and order pages.</small></h2>
+      <div class="row"><div class="col-lg-8">{% include "owner/_acct_field.html" with field=form.facebook_page %}</div></div>
+      <button class="btn btn-primary" type="submit">Save my details</button>
+    </form>
+{% endblock %}

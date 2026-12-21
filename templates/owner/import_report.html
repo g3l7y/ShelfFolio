@@ -1,0 +1,19 @@
+{% extends "owner/base.html" %}
+{% block title %}Import report{% endblock %}
+{% block content %}
+<h1 class="h4">Last Import Report</h1>
+{% if run %}
+<dl class="row">
+  <dt class="col-sm-3">When</dt><dd class="col-sm-9">{{ run.timestamp|date:"j M Y, H:i" }}</dd>
+  <dt class="col-sm-3">File</dt><dd class="col-sm-9">{{ run.source_file }}</dd>
+  <dt class="col-sm-3">Rows Read</dt><dd class="col-sm-9">{{ run.rows_read }}</dd>
+  <dt class="col-sm-3">Products Created</dt><dd class="col-sm-9">{{ run.products_created }}</dd>
+  <dt class="col-sm-3">Variants Created</dt><dd class="col-sm-9">{{ run.variants_created }}</dd>
+  <dt class="col-sm-3">Already Existing</dt><dd class="col-sm-9">{{ run.variants_existing }}</dd>
+  <dt class="col-sm-3">Duplicates Merged</dt><dd class="col-sm-9">{{ run.duplicates_merged }}</dd>
+  <dt class="col-sm-3">Rows Skipped</dt><dd class="col-sm-9">{{ run.rows_skipped }}</dd>
+</dl>
+<h2 class="h6">Warnings ({{ warnings|length }})</h2>
+<ul class="small">{% for w in warnings %}<li>{{ w }}</li>{% empty %}<li class="text-muted">None</li>{% endfor %}</ul>
+{% else %}<p class="text-muted">No import has been run yet.</p>{% endif %}
+{% endblock %}

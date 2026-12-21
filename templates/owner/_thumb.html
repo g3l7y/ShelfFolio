@@ -1,0 +1,5 @@
+{% load static %}{# product=... ; optional variant=... (its own picture wins); size="lg" for a bigger one #}
+{% if variant and variant.image %}<img class="sf-thumb{% if size %} sf-thumb-{{ size }}{% endif %}" src="{{ variant.image.url }}" alt="Picture of {{ product.name }} ({{ variant.label }})" width="56" height="56" loading="lazy">
+{% elif product.thumbnail %}<img class="sf-thumb{% if size %} sf-thumb-{{ size }}{% endif %}" src="{{ product.thumbnail.url }}" alt="Picture of {{ product.name }}" width="56" height="56" loading="lazy">
+{% elif product.image %}<img class="sf-thumb{% if size %} sf-thumb-{{ size }}{% endif %}" src="{{ product.image.url }}" alt="Picture of {{ product.name }}" width="56" height="56" loading="lazy">
+{% else %}<img class="sf-thumb sf-thumb-empty{% if size %} sf-thumb-{{ size }}{% endif %}" src="{% static 'img/placeholder.svg' %}" alt="No picture yet" width="56" height="56" loading="lazy">{% endif %}

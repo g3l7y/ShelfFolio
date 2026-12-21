@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load shop_tags %}
+{% block title %}Track an order{% endblock %}
+{% block content %}
+<h1 class="sf-page-title">Track an Order</h1>
+<section class="sf-panel" style="max-width:36rem">
+  <p class="text-muted">Lost your order link? Enter your order number, your mobile number, or both. No account needed.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="sf-hp" aria-hidden="true">{{ form.website }}</div>
+    {% include "shop/_order_field.html" with field=form.reference %}
+    {% include "shop/_order_field.html" with field=form.phone %}
+    <button class="sf-btn sf-btn-cta" type="submit">Find My Order</button>
+  </form>
+  {% if matches %}
+  <h2 class="h5 mt-4">We found {{ matches|length }} orders</h2>
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Order</th><th>Placed</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for o in matches %}
+      <tr><td><strong>{{ o.reference }}</strong></td><td>{{ o.created_at|date:"M j, Y" }}</td>
+          <td><span class="sf-chip{% if o.status == 'delivered' %} is-done{% elif o.status == 'cancelled' %} is-bad{% endif %}">{{ o.get_status_display }}</span></td>
+          <td><a href="{% sfurl 'order_detail' o.token %}">Open</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <p class="mt-3 mb-0"><a href="{% sfurl 'my_orders' %}">See orders from this device</a></p>
+</section>
+{% endblock %}

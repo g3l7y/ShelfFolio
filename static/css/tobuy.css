@@ -1,0 +1,122 @@
+/* To Buy preview: the printdoc look (navy, gold, maroon) plus editable boxes and paper sizes. */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.tb-paper { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; }
+.tb-paper label { font-weight: 700; color: var(--pd-gold-soft); font-size: 15px; }
+.tb-paper select { min-height: 44px; padding: 6px 12px; font: inherit; font-size: 16px; border-radius: 8px; border: 1px solid var(--pd-gold); background: var(--pd-cream); color: var(--pd-navy-deep); max-width: 100%; }
+.tb-paper select:focus-visible { outline: 2px solid var(--pd-gold-soft); outline-offset: 2px; }
+
+.tb-wrap { max-width: 1000px; margin: 0 auto; padding: 18px 16px 8px; }
+.tb-add { background: #fffdf7; border: 1px solid var(--pd-line); border-top: 3px solid var(--pd-gold); border-radius: 8px; padding: 16px 20px 14px; margin-bottom: 18px; }
+.tb-add h2 { font-family: var(--pd-serif); font-size: 24px; margin: 0 0 4px; color: var(--pd-navy); }
+.tb-hint { margin: 0 0 10px; color: var(--pd-muted); font-size: 15px; }
+.tb-combo { position: relative; }
+.tb-combo input { width: 100%; min-height: 48px; padding: 8px 14px; font: inherit; font-size: 17px; border: 2px solid var(--pd-navy); border-radius: 8px; background: #fff; color: var(--pd-ink); }
+.tb-combo input:focus-visible { outline: 3px solid var(--pd-gold); outline-offset: 1px; }
+#tb-suggest { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: #fff; border: 2px solid var(--pd-navy); border-radius: 8px; box-shadow: 0 .6rem 1.4rem rgba(13, 21, 39, .25); max-height: 330px; overflow: auto; }
+#tb-suggest[hidden] { display: none; }
+#tb-suggest li { padding: 10px 12px; min-height: 44px; border-radius: 6px; cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+#tb-suggest li[aria-selected="true"], #tb-suggest li:hover { background: var(--pd-cream); outline: 1px solid var(--pd-gold); }
+#tb-suggest .tb-s-name { font-weight: 700; color: var(--pd-navy); }
+#tb-suggest .tb-s-size { color: var(--pd-muted); font-size: 14px; }
+#tb-suggest .tb-s-level { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--pd-gold); background: var(--pd-bg); color: var(--pd-navy-deep); }
+#tb-suggest .tb-s-level.is-out { background: var(--pd-maroon); color: #fff; border-color: var(--pd-maroon); }
+#tb-suggest li.tb-s-new { border-top: 1px solid var(--pd-line); margin-top: 4px; font-weight: 700; color: var(--pd-maroon); }
+#tb-suggest li.tb-s-none { cursor: default; color: var(--pd-muted); }
+.tb-msg { min-height: 1.4em; margin: 8px 0 0; font-size: 15px; font-weight: 700; }
+.tb-msg.is-ok { color: #232c1c; }
+.tb-msg.is-bad { color: var(--pd-maroon-dark); }
+
+/* the sheet takes the shape of the chosen paper (width and shape are set by tobuy.js) */
+.tb-sheet { margin: 0 auto; }
+.tb-empty { padding: 8px 0; }
+.tb-table { font-size: 16px; }
+.tb-how { white-space: nowrap; }
+.tb-edit { display: flex; gap: 6px; }
+.tb-edit input { min-height: 42px; padding: 4px 8px; font: inherit; font-size: 16px; border: 2px solid var(--pd-navy); border-radius: 6px; background: #fff; color: var(--pd-ink); min-width: 0; }
+.tb-edit .tb-amt { width: 38%; }
+.tb-edit .tb-unit { width: 62%; }
+.tb-edit input:focus-visible { outline: 3px solid var(--pd-gold); outline-offset: 1px; }
+.tb-final { display: none; }
+.tb-remove { min-height: 40px; padding: 4px 12px; font: inherit; font-size: 14px; font-weight: 700; color: var(--pd-maroon-dark); background: #fff; border: 1px solid var(--pd-maroon); border-radius: 6px; cursor: pointer; }
+.tb-remove:hover { background: var(--pd-maroon); color: #fff; }
+.tb-remove:focus-visible { outline: 3px solid var(--pd-gold); outline-offset: 2px; }
+.tb-x { text-align: right; }
+.tb-reset { text-align: center; margin: 4px 0 40px; }
+.tb-btn-quiet { background: transparent; color: var(--pd-navy); border-color: var(--pd-navy); }
+.tb-btn-quiet:hover { background: var(--pd-navy); color: #fff; }
+.tb-section[hidden], .tb-empty[hidden] { display: none; }
+.pd-btn[disabled] { opacity: .55; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  .tb-wrap { padding: 12px 8px 4px; }
+  .tb-add { padding: 12px; }
+  .tb-edit { flex-wrap: wrap; }
+  .tb-edit .tb-amt, .tb-edit .tb-unit { width: 100%; }
+  .tb-how { white-space: normal; }
+}
+
+@media print {
+  .tb-wrap { max-width: none; padding: 0; }
+  .tb-add, .tb-reset, .tb-x, .tb-paper { display: none !important; }
+  .tb-sheet { width: auto !important; max-width: none !important; aspect-ratio: auto !important; font-size: var(--tb-print-pt, 11pt); }
+  .tb-edit { display: none; }
+  .tb-final { display: inline-block; min-width: 24mm; min-height: 6mm; border-bottom: 1px solid #000; font-weight: 700; font-size: 1.05em; }
+  .tb-how { white-space: normal; }
+  .tb-table { font-size: 1em; }
+  .tb-empty[hidden], .tb-section[hidden] { display: none !important; }
+}
+
+/* Compact on screen: more of the list is visible without zooming out */
+.tb-body { font-size: 14px; }
+.pd-btn-gold { background: var(--pd-gold); border-color: var(--pd-gold); color: var(--pd-navy-deep); }
+.pd-btn-gold:hover { background: var(--pd-gold-soft); }
+.tb-body .pd-toolbar { padding: 8px 18px 10px; gap: 6px 14px; }
+.tb-body .pd-btn { min-height: 38px; min-width: 0; padding: 4px 16px; font-size: 14px; }
+.tb-body .pd-help { font-size: 13px; }
+.tb-paper label { font-size: 13px; }
+.tb-paper select { min-height: 36px; font-size: 14px; padding: 3px 10px; }
+.tb-wrap { padding: 12px 12px 4px; max-width: 900px; }
+.tb-add { padding: 10px 14px 8px; margin-bottom: 12px; }
+.tb-add h2 { font-size: 19px; margin-bottom: 2px; }
+.tb-hint { font-size: 13px; margin-bottom: 6px; }
+.tb-combo input { min-height: 40px; font-size: 15px; }
+.tb-msg { font-size: 13px; margin-top: 4px; min-height: 1.2em; }
+#tb-suggest li { min-height: 38px; padding: 6px 10px; font-size: 14px; }
+.tb-body .pd-paper { padding: 18px 24px 20px; margin: 0 auto 20px; }
+.tb-body .pd-title { font-size: 28px; }
+.tb-body .pd-subtitle { font-size: 14px; margin-bottom: 8px; }
+.tb-body .pd-store { font-size: 11px; }
+.tb-body .pd-meta { padding: 6px 0; margin-bottom: 8px; font-size: 13px; }
+.tb-body .pd-section { margin-bottom: 10px; }
+.tb-body .pd-section h2 { font-size: 19px; margin-bottom: 2px; }
+.tb-table { font-size: 14px; }
+.tb-body .pd-table th { padding: 5px 6px; font-size: 10.5px; }
+.tb-body .pd-table td { padding: 4px 6px; }
+.tb-body .pd-sub { font-size: 12px; }
+.tb-body .pd-box { width: 17px; height: 17px; border-width: 2px; }
+.tb-edit input { min-height: 32px; font-size: 14px; padding: 2px 6px; border-width: 1.5px; }
+.tb-remove { min-height: 30px; padding: 2px 8px; font-size: 12px; }
+.tb-note-small { font-size: 12px; }
+.tb-body .pd-note { font-size: 12px; margin-top: 8px; }
+.tb-reset { margin-bottom: 24px; }
+
+@media print {
+  .tb-sheet { font-size: var(--tb-print-pt, 10pt) !important; }
+  .tb-body .pd-paper { padding: 0; margin: 0; }
+  .tb-body .pd-title { font-size: 18pt; }
+  .tb-body .pd-subtitle { font-size: 10pt; margin-bottom: 4pt; }
+  .tb-body .pd-meta { padding: 3pt 0; margin-bottom: 4pt; font-size: 9.5pt; }
+  .tb-body .pd-section { margin-bottom: 6pt; }
+  .tb-body .pd-section h2 { font-size: 12.5pt; margin: 0 0 2pt; }
+  .tb-body .pd-table { font-size: 1em; }
+  .tb-body .pd-table th { font-size: 8pt; padding: 2pt 3pt; }
+  .tb-body .pd-table td { padding: 2.5pt 3pt; }
+  .tb-body .pd-sub { font-size: 8.5pt; }
+  .tb-body .pd-box { width: 4mm; height: 4mm; border-width: 1.2pt; }
+  .tb-final { min-width: 20mm; min-height: 5mm; font-size: 1em; }
+}
+
+/* Save as Image and Start Over are filled, so they are easy to see. */
+.tb-body #tb-image { background: #4d6b3c; border-color: #b9d0a9; color: #fff; }
+.tb-body #tb-reset { background: #9c2b31; border-color: #9c2b31; color: #fff; }
+.tb-body #tb-image:hover:not([disabled]), .tb-body #tb-reset:hover { filter: brightness(1.15); }

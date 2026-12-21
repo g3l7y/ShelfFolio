@@ -1,0 +1,103 @@
+{% extends "owner/base.html" %}
+{% load shop_tags %}
+{% block title %}Order {{ order.reference }}{% endblock %}
+{% block content %}
+<a class="small" href="{% url 'owner:orders' %}">&lsaquo; All Orders</a>
+<h1 class="h4 mb-1">Order {{ order.reference }} <span class="badge text-bg-secondary align-middle">{{ order.get_status_display }}</span>
+  {% if order.status == 'preparing' %}<span class="badge align-middle {% if order.confirm_state == 'accepted' %}text-bg-success{% elif order.confirm_state == 'requested' %}text-bg-warning{% elif order.confirm_state == 'declined' %}text-bg-danger{% else %}text-bg-light border{% endif %}">{{ order.get_confirm_state_display }}</span>{% endif %}</h1>
+<p class="mb-2"><a class="btn btn-outline-dark btn-lg" href="{% url 'owner:order_print' order.pk %}">&#128424; Print or save checklist</a></p>
+<p class="small text-muted">Placed {{ order.created_at|date:"M j, Y g:i A" }} &middot; {{ order.delivery_label }} ({{ order.estimate }}) &middot; {{ order.payment_label }}</p>
+{% if order.delivery_by == 'platform' %}<div class="alert alert-info py-2 small">This order goes <strong>outside your home area</strong> and is set to be delivered through <strong>{{ order.delivery_platform }}</strong>. ShelfFolio does not book it for you: please arrange the rider yourself.{% if order.payment_method == 'cod' and order.payment_note %} Cash note: {{ order.payment_note }}{% endif %}</div>{% endif %}
+{% if order.payment_method == 'online' %}<div class="alert alert-warning py-2 small">The shopper must <strong>pay online first</strong>. Message them the payment details (GCash, bank or card) and confirm the payment yourself; ShelfFolio does not collect it.</div>{% endif %}
+
+{% if order.confirm_state == 'declined' %}<div class="alert alert-danger py-2">The shopper <strong>declined</strong> the prepared order. Read their reason below, fix the list, then ask for confirmation again.</div>{% endif %}
+
+<div class="row g-3">
+<div class="col-lg-8">
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6">{% if order.status == 'preparing' %}Preparing Checklist{% else %}Items{% endif %}</h2>
+    <form method="post" action="{% url 'owner:order_checklist' order.pk %}">{% csrf_token %}
+    <table class="table table-sm align-middle mb-2">
+      {% for i in order.active_items %}
+      <tr>
+        {% if order.status == 'preparing' %}<td style="width:2rem"><input class="form-check-input" type="checkbox" name="prepared" value="{{ i.pk }}" id="p{{ i.pk }}" {% if i.is_prepared %}checked{% endif %} aria-label="Prepared: {{ i.name }}"></td>{% endif %}
+        <td><label for="p{{ i.pk }}">{{ i.qty }} &times; {{ i.name }}</label>{% if i.detail %} <small class="text-muted">({{ i.detail }})</small>{% endif %}
+          {% if i.added_by == 'owner' %} <span class="badge text-bg-info">Added by you</span>{% elif i.added_by == 'shopper' %} <span class="badge text-bg-warning">Added by shopper</span>{% endif %}
+          {% if not i.in_catalog %} <span class="badge text-bg-light border">Not in catalog</span>{% endif %}</td>
+        <td class="text-end">{% if i.line_total is not None %}{{ i.line_total|peso }}{% endif %}</td>
+        <td class="text-end">{% if order.status == 'in_progress' or order.status == 'preparing' %}<button class="btn btn-sm btn-link text-danger p-0" type="submit" formaction="{% url 'owner:order_remove_item' order.pk i.pk %}" formnovalidate>Remove</button>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      {% if order.items_total is not None %}<tr class="fw-bold"><td colspan="{% if order.status == 'preparing' %}2{% else %}1{% endif %}">Items total{% if not order.all_priced %} (priced items only){% endif %}</td><td class="text-end">{{ order.items_total|peso }}</td><td></td></tr>{% endif %}
+      {% if not order.is_pickup %}<tr><td colspan="{% if order.status == 'preparing' %}2{% else %}1{% endif %}">Delivery fee</td><td class="text-end">{% if order.delivery_fee is None %}To be told{% elif order.delivery_fee %}{{ order.delivery_fee|peso }}{% else %}Free{% endif %}</td><td></td></tr>{% endif %}
+    </table>
+    {% if order.status == 'preparing' %}<button class="btn btn-sm btn-primary" type="submit">Save Checklist</button>{% endif %}
+    </form>
+
+    {% if order.status == 'in_progress' or order.status == 'preparing' %}
+    <details class="mt-3"><summary class="small">Add an item (even one that is not in your catalog)</summary>
+      <form method="post" action="{% url 'owner:order_add_item' order.pk %}" class="row g-2 mt-1">{% csrf_token %}
+        <div class="col-md-4">{{ item_form.name }}</div><div class="col-md-3">{{ item_form.detail }}</div>
+        <div class="col-md-1">{{ item_form.qty }}</div><div class="col-md-2">{{ item_form.unit_price }}</div>
+        <div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">Add</button></div>
+        <div class="col-12 small text-muted">The shopper will be asked to confirm added items. Fields: name, size/details, qty, price each (optional).</div>
+      </form>
+    </details>
+    {% endif %}
+
+    {% if order.status == 'preparing' %}
+    <div class="mt-3">
+      {% if order.can_request_confirmation %}
+      <form method="post" action="{% url 'owner:order_request_confirmation' order.pk %}">{% csrf_token %}
+        <button class="btn btn-warning" type="submit">Confirm: Ask Shopper to Confirm{% if order.added_items %} (items were added){% endif %}</button>
+      </form>
+      {% elif order.confirm_state == 'requested' %}<p class="small mb-0">Waiting for the shopper to confirm.</p>
+      {% elif order.confirm_state == 'accepted' %}<p class="small text-success mb-0">The shopper confirmed. You can set the order to Packed.</p>
+      {% else %}<p class="small text-muted mb-0">Save the checklist with every item ticked to enable the Confirm button.</p>{% endif %}
+    </div>
+    {% endif %}
+  </div></div>
+
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Notes and Messages</h2>
+    {% for n in order.notes.all %}
+      <div class="border-start border-3 ps-2 mb-2 {% if n.who == 'owner' %}border-primary{% elif n.who == 'system' %}border-secondary{% else %}border-warning{% endif %}">
+        <small class="text-muted">{{ n.get_who_display }} &middot; {{ n.created_at|date:"M j, g:i A" }}</small><div>{{ n.body|linebreaksbr }}</div></div>
+    {% empty %}<p class="text-muted small">No notes from the shopper.</p>{% endfor %}
+    <form method="post" action="{% url 'owner:order_message' order.pk %}" class="mt-2">{% csrf_token %}
+      <label class="form-label small" for="msg">Message the shopper (shown on their order page)</label>
+      <div class="d-flex gap-2"><input id="msg" name="message" maxlength="2000" class="form-control form-control-sm"><button class="btn btn-sm btn-outline-primary" type="submit">Send</button></div>
+    </form>
+  </div></div>
+</div>
+
+<div class="col-lg-4">
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Set Status</h2>
+    {% for value, label, allowed, why in options %}
+      <form method="post" action="{% url 'owner:order_status' order.pk %}" class="mb-1">{% csrf_token %}
+        <input type="hidden" name="status" value="{{ value }}">
+        <button class="btn btn-sm w-100 {% if value == 'cancelled' %}btn-outline-danger{% else %}btn-primary{% endif %}" type="submit" {% if not allowed %}disabled{% endif %}>{{ label }}</button>
+        {% if not allowed %}<div class="small text-muted">{{ why }}</div>{% endif %}
+      </form>
+    {% empty %}<p class="small text-muted mb-0">This order is closed.</p>{% endfor %}
+  </div></div>
+
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6">Shopper</h2>
+    <p class="mb-1"><strong>{{ order.name }}</strong>{% if order.customer %} <span class="badge text-bg-light border">Has account</span>{% else %} <span class="badge text-bg-light border">Guest</span>{% endif %}</p>
+    <p class="small mb-2">{{ order.phone }}{% if order.email %}<br>{{ order.email }}{% endif %}{% if order.messenger %}<br>Messenger: {{ order.messenger }}{% endif %}</p>
+    {% if not order.is_pickup %}<p class="small mb-2">Deliver to: {{ order.address_line }}{% if not order.is_local %} <span class="badge text-bg-warning">Outside your area</span>{% endif %}</p>{% endif %}
+    <div class="d-flex flex-wrap gap-1">{% for label, url in links %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</div>
+    <p class="small text-muted mt-2 mb-0">Shopper wants updates by: {{ order.notify_via|default:"tracking link only" }}.</p>
+  </div></div>
+
+  <details class="card mb-3"><summary class="card-body py-2 small">Status history</summary>
+    <ul class="small mb-0 pb-2">{% for h in order.history.all %}<li>{{ h.label }} &middot; {{ h.created_at|date:"M j, g:i A" }} ({{ h.by }}){% if h.reason %} &mdash; {{ h.reason }}{% endif %}</li>{% endfor %}</ul>
+  </details>
+  <details class="card"><summary class="card-body py-2 small">Messages sent outside ShelfFolio</summary>
+    <ul class="small mb-0 pb-2">{% for m in order.outbound.all %}<li>{{ m.get_audience_display|default:m.audience }} &middot; {{ m.channel }} &rarr; {{ m.recipient }}: <strong>{{ m.get_result_display }}</strong>{% if m.detail %} <span class="text-muted">({{ m.detail }})</span>{% endif %}</li>{% empty %}<li class="text-muted">None.</li>{% endfor %}</ul>
+  </details>
+</div>
+</div>
+{% endblock %}

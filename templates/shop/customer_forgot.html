@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load shop_tags %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<div class="sf-auth-page">
+  <div class="sf-auth-card-sf">
+    <div class="sf-eyebrow-sf">Account help</div>
+    <h1>Forgot password</h1>
+    {% if stage == 'start' %}
+      <p class="sf-auth-lead">Type your username or email. We will email a 6-digit code to the address on the account.</p>
+      <form method="post" novalidate>{% csrf_token %}
+        <input type="hidden" name="action" value="start">
+        {% include "shop/_customer_field.html" with field=start_form.identifier %}
+        <button class="btn btn-primary w-100" type="submit">Send me a code</button>
+      </form>
+    {% elif stage == 'code' %}
+      <p class="sf-auth-lead">If an account matches <strong>{{ ident }}</strong>, we emailed it a 6-digit code. Type it here. It works once and expires in 10 minutes.</p>
+      <form method="post" novalidate>{% csrf_token %}
+        <input type="hidden" name="action" value="verify">
+        {% include "shop/_customer_field.html" with field=code_form.code %}
+        <button class="btn btn-primary w-100" type="submit">Verify code</button>
+      </form>
+      <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="start">
+        <input type="hidden" name="identifier" value="{{ ident }}"><button type="submit" class="sf-linkbtn">Send a new code</button>
+        &middot; <button type="submit" name="action" value="restart" class="sf-linkbtn">Use a different username or email</button></form>
+    {% else %}
+      <p class="sf-auth-lead">Code accepted. Choose your new password.</p>
+      <form method="post" novalidate>{% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        {% include "shop/_customer_field.html" with field=new_form.new_password %}
+        {% include "shop/_customer_field.html" with field=new_form.confirm_password %}
+        <button class="btn btn-primary w-100" type="submit">Change password</button>
+      </form>
+    {% endif %}
+    <p class="sf-auth-alt"><a href="{% sfurl 'customer_login' %}">Back to log in</a></p>
+  </div>
+</div>
+{% endblock %}

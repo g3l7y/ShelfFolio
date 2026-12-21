@@ -1,0 +1,3 @@
+<div class="mb-3"><div class="small fw-bold">{{ f.label }}</div>
+{% for r in f %}<div class="form-check"><label class="form-check-label" for="{{ r.id_for_label }}">{{ r.tag }} {{ r.choice_label }}</label></div>{% endfor %}
+{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>

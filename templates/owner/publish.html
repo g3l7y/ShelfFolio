@@ -1,0 +1,55 @@
+{% extends "owner/base.html" %}
+{% block title %}Publish{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Template and Publish</h1>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h2 class="h6">Your Storefront Link</h2>
+    <p class="mb-1"><a href="{{ storefront_url }}" target="_blank" rel="noopener"><code id="sf-link">{{ storefront_url }}</code></a></p>
+    {% if business.is_published %}
+      <p class="mb-2"><span class="badge text-bg-success">Published</span>
+        <span class="small text-muted">since {{ business.published_at|date:"j M Y, H:i" }}. Anyone with this link can see it.</span></p>
+      <form method="post" class="d-inline">{% csrf_token %}
+        <button class="btn btn-outline-danger btn-sm" name="action" value="unpublish" type="submit">Unpublish (Hide the Storefront)</button>
+      </form>
+    {% else %}
+      <p class="mb-2"><span class="badge text-bg-secondary">Not published</span>
+        <span class="small text-muted">Only you can open this link (as a preview) until you publish.</span></p>
+      {% if can_publish %}
+        <form method="post" class="d-inline">{% csrf_token %}
+          <button class="btn btn-success" name="action" value="publish" type="submit">Publish My Storefront</button>
+        </form>
+      {% else %}
+        <p class="small text-danger mb-0">Add at least one product with a variant before you publish.
+          <a href="{% url 'owner:product_add' %}">Add a product</a></p>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<h2 class="h6">Choose a Template</h2>
+<form method="post">
+  {% csrf_token %}
+  <div class="row row-cols-1 row-cols-md-3 g-3 mb-3">
+    {% for key, name, info in templates %}
+      <div class="col">
+        <label class="card h-100 {% if key == business.template %}border-primary border-2{% endif %}" for="tpl-{{ key }}">
+          <div class="card-body">
+            <div class="rounded mb-2" style="height:3rem;background:{{ info.accent }}"></div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="template" id="tpl-{{ key }}" value="{{ key }}"
+                     {% if key == business.template %}checked{% endif %}>
+              <span class="fw-semibold">{{ name }}</span>
+              {% if key == business.template %}<span class="badge text-bg-primary ms-1">Current</span>{% endif %}
+            </div>
+            <p class="small text-muted mb-0 mt-1">{{ info.description }}</p>
+          </div>
+        </label>
+      </div>
+    {% endfor %}
+  </div>
+  <button class="btn btn-primary" name="action" value="template" type="submit">Save Template</button>
+  <a class="btn btn-outline-secondary" href="{{ storefront_url }}" target="_blank" rel="noopener">Preview Storefront</a>
+</form>
+{% endblock %}

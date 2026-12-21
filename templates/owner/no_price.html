@@ -1,0 +1,32 @@
+{% extends "owner/base.html" %}
+{% block title %}No Price Yet{% endblock %}
+{% block content %}
+<h1 class="h4">No Price Yet <span class="badge text-bg-warning" id="count">{{ page.paginator.count }}</span></h1>
+<p class="small text-muted">Type the pack price, the per-piece price, or both, and press Save. The row leaves this list once it has a pack price.</p>
+{% include "owner/_controls.html" %}
+<div class="table-responsive">
+<table class="sf-fixed table table-sm align-middle">
+  <colgroup><col style="width:32%"><col style="width:16%"><col style="width:14%"><col style="width:38%"></colgroup>
+  <thead><tr><th>Product</th><th>Variant</th><th>Contents</th><th>Add Price</th></tr></thead>
+  <tbody>
+  {% for v in page %}
+    <tr id="row-{{ v.pk }}">
+      <td class="sf-prod-cell"><div class="sf-prod">{% include "owner/_thumb.html" with product=v.product variant=v %}<div class="sf-prod-name"><a href="{% url 'owner:product_edit' v.product_id %}">{{ v.product.name }}</a></div></div></td>
+      <td>{{ v.variant_name }}{% if v.variant_name and v.pack_unit %} &middot; {% endif %}{{ v.pack_unit }}{% if not v.variant_name and not v.pack_unit %}-{% endif %}</td><td>{{ v.contents|default:"-" }}</td>
+      <td>
+        <form class="d-flex gap-2" method="post" action="{% url 'owner:save_price' v.pk %}"
+              hx-post="{% url 'owner:save_price' v.pk %}" hx-target="#row-{{ v.pk }}" hx-swap="outerHTML">
+          {% csrf_token %}
+          <label class="visually-hidden" for="pp-{{ v.pk }}">Pack price for {{ v.product.name }}</label>
+          <input id="pp-{{ v.pk }}" class="form-control form-control-sm" type="number" name="pack_price" step="0.01" min="0.01" placeholder="Pack price ₱">
+          <label class="visually-hidden" for="pc-{{ v.pk }}">Piece price for {{ v.product.name }}</label>
+          <input id="pc-{{ v.pk }}" class="form-control form-control-sm" type="number" name="piece_price" step="0.01" min="0.01" placeholder="Per-piece ₱">
+          <button class="btn btn-sm btn-primary" type="submit">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">Every variant has a price.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "owner/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "owner/_account_base.html" %}
+{% block title %}Settings: Preferences{% endblock %}
+{% block account_body %}
+    <header class="sf-set-head">
+      <div>
+        <div class="sf-set-eyebrow">Settings</div>
+        <h1>Preferences</h1>
+        <p class="text-muted small mb-0">How you sell, deliver and get told about orders. Open a card to change it, then press Save.</p>
+      </div>
+    </header>
+<form method="post">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <h2 class="sf-set-section">Storefront</h2>
+  <div class="row g-3 mb-3 align-items-start">
+  <div class="col-12 col-lg-6 col-xxl-4"><details class="card card-body"{% if shop_form.errors %} open{% endif %}><summary class="h6 mb-2" style="cursor:pointer">Prices and Selling</summary>
+    <h3 class="small fw-bold mb-1">What shoppers see</h3>
+    <div class="form-check mb-1">{{ shop_form.show_pack_price }} <label class="form-check-label" for="{{ shop_form.show_pack_price.id_for_label }}">{{ shop_form.show_pack_price.label }}</label></div>
+    <div class="form-check mb-2">{{ shop_form.show_retail_price }} <label class="form-check-label" for="{{ shop_form.show_retail_price.id_for_label }}">{{ shop_form.show_retail_price.label }}</label></div>
+    <h3 class="small fw-bold mb-1">What shoppers can buy</h3>
+    <div class="form-check mb-1">{{ shop_form.sell_pack }} <label class="form-check-label" for="{{ shop_form.sell_pack.id_for_label }}">{{ shop_form.sell_pack.label }}</label></div>
+    <div class="form-check mb-2">{{ shop_form.sell_retail }} <label class="form-check-label" for="{{ shop_form.sell_retail.id_for_label }}">{{ shop_form.sell_retail.label }}</label></div>
+    <p class="small text-muted mb-0">Hiding a price keeps the item for sale. Turning off selling removes the Add to cart and Buy now choice for that kind.</p>
+  </details></div>
+  </div>
+  <h2 class="sf-set-section">Orders</h2>
+  <div class="row g-3 mb-3 align-items-start">
+  <div class="col-12 col-lg-6 col-xxl-4"><details class="card card-body"{% if any_errors %} open{% endif %}><summary class="h6 mb-2" style="cursor:pointer">Pickup and Delivery</summary>
+    <div class="form-check mb-1">{{ form.allow_pickup }} <label class="form-check-label" for="{{ form.allow_pickup.id_for_label }}">{{ form.allow_pickup.label }}</label></div>
+    <div class="form-check mb-2">{{ form.allow_delivery }} <label class="form-check-label" for="{{ form.allow_delivery.id_for_label }}">{{ form.allow_delivery.label }}</label></div>
+    {% for f in plain %}
+      <div class="mb-2"><label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% endfor %}
+    <div id="pickup-fields">
+      <p class="small fw-bold mb-1">Pickup details <span class="text-muted fw-normal">(shoppers see these at checkout, on their order page and in their emails)</span></p>
+      {% for f in pickup_fields %}
+        <div class="mb-2"><label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+      {% endfor %}
+    </div>
+    <script>
+    (function () {
+      var box = document.getElementById("{{ form.allow_pickup.id_for_label }}"), f = document.getElementById("pickup-fields");
+      function sync() { f.style.display = box.checked ? "" : "none"; }
+      box.addEventListener("change", sync); sync();
+    })();
+    </script>
+    <p class="small text-muted mb-0">Orders from the towns listed get the "inside" fee and estimate; any other town gets the "outside" ones. Inside your home area, shoppers pay in person: cash on delivery, or at pickup.</p>
+  </details></div>
+  <div class="col-12 col-lg-6 col-xxl-4"><details class="card card-body"{% if any_errors %} open{% endif %}><summary class="h6 mb-2" style="cursor:pointer">Orders From Outside Your Area</summary>
+    <p class="small text-muted">Your area is the towns listed in "Pickup and Delivery" (Dasmariñas City unless you changed it). At checkout ShelfFolio compares the shopper's city with that list.</p>
+    <div class="form-check mb-1">{{ form.allow_outside }} <label class="form-check-label fw-bold" for="{{ form.allow_outside.id_for_label }}">{{ form.allow_outside.label }}</label></div>
+    <div class="small text-muted mb-3">Unticked: a shopper whose city is not in your list can't place a delivery order. They see a friendly message that offers Pickup or contacting you. Ticked: they can order, using the delivery and payment choices below. This is your default; change it any time.</div>
+    <div id="outside-options">
+    {% include "owner/_radio_group.html" with f=form.outside_delivered_by %}
+    <div class="mb-3"><label class="form-label small mb-0" for="{{ form.delivery_platform.id_for_label }}">{{ form.delivery_platform.label }}</label>{{ form.delivery_platform }}{% for e in form.delivery_platform.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="alert alert-info py-2 small">ShelfFolio does <strong>not</strong> book Lalamove (or any rider) for you yet. This setting is shown on each order so you know how to deliver it, and you book the rider yourself. Connecting a real Lalamove account is a future step and needs a Lalamove business account.</div>
+    <div class="mb-3"><div class="small fw-bold">How shoppers outside your area may pay (tick one or both)</div>
+      <div class="form-check">{{ form.accept_online }} <label class="form-check-label" for="{{ form.accept_online.id_for_label }}">{{ form.accept_online.label }}</label></div>
+      <div class="form-check">{{ form.accept_cod }} <label class="form-check-label" for="{{ form.accept_cod.id_for_label }}">{{ form.accept_cod.label }}</label></div>
+      {% for e in form.accept_cod.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      <div class="small text-muted">Only online ticked: they must pay online first. Only cash ticked: cash on delivery only. Both ticked: the shopper chooses at checkout. Inside your home area it is always cash on delivery or pay at pickup.</div></div>
+    <div class="mb-2"><label class="form-label small mb-0" for="{{ form.outside_pay_note.id_for_label }}">{{ form.outside_pay_note.label }}</label>{{ form.outside_pay_note }}{% for e in form.outside_pay_note.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}<div class="small text-muted">Shoppers see this. If a platform collects cash for you, say how you get it.</div></div>
+    <div class="alert alert-info py-2 small mb-0">"Online payment" means the shopper agrees to pay first by GCash, bank transfer or card and you send them the details after the order. ShelfFolio does <strong>not</strong> take online payments yet, so you confirm the payment yourself. A real GCash/card checkout is a future step and needs a payment provider account.</div>
+    </div>
+  </details></div>
+  <script>
+  (function () {
+    var box = document.getElementById("{{ form.allow_outside.id_for_label }}"), opts = document.getElementById("outside-options");
+    function sync() { opts.style.display = box.checked ? "" : "none"; }
+    box.addEventListener("change", sync); sync();
+  })();
+  </script>
+  </div>
+  <h2 class="sf-set-section">Alerts</h2>
+  <div class="row g-3 mb-3 align-items-start">
+  <div class="col-12 col-lg-6 col-xxl-4"><details class="card card-body"{% if any_errors %} open{% endif %}><summary class="h6 mb-2" style="cursor:pointer">Where You Get Told About New Orders</summary>
+    <p class="small text-muted">The Notifications page always gets every order. Switch on any extra ways below, all or just some.</p>
+    {% if email_state.0 != 'connected' %}<div class="alert alert-warning py-2 small">Email is <strong>not connected</strong>, so no real emails are sent yet. {{ email_state.1 }}</div>{% endif %}
+    {% for r in rows %}
+    <div class="mb-3"><div class="form-check">{{ r.flag }} <label class="form-check-label" for="{{ r.flag.id_for_label }}">{{ r.flag.label }}</label>
+      <span class="badge {% if r.state == 'connected' %}bg-success{% elif r.state == 'partial' %}bg-warning text-dark{% else %}bg-secondary{% endif %} ms-1">{% if r.state == 'connected' %}Connected{% elif r.state == 'partial' %}Partly connected{% else %}Not connected{% endif %}</span></div>
+      <label class="visually-hidden" for="{{ r.field.id_for_label }}">{{ r.field.label }}</label>{{ r.field }}{% for e in r.field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      <div class="small text-muted">{{ r.note }}</div>
+      {% if r.link %}<div class="small">{% if r.linked %}<span class="text-success">&#10003; Linked: alerts go to your {{ r.field.label|lower }} chat.</span> {% endif %}<a href="{{ r.link }}" target="_blank" rel="noopener">{% if r.linked %}Link again{% else %}Tap to link your account{% endif %}</a> (open it and press Send once; or send the page the message <code>LINK {{ r.code }}</code>).</div>{% endif %}</div>
+    {% endfor %}
+  </details></div>
+  </div>
+  <button class="btn btn-primary" type="submit">Save preferences</button>
+</form>
+<form method="post" action="{% url 'owner:test_email' %}" class="mt-3">{% csrf_token %}
+  <button class="btn btn-outline-secondary btn-sm" type="submit">Send a test email</button>
+  <span class="small text-muted ms-1">Sends one real email to your account email.</span>
+</form>
+<p class="small text-muted mt-3">Facebook: personal accounts cannot send automatic messages (Meta only allows that through a Facebook Page plus a developer app). Type your @username in <a href="{% url 'owner:account_details' %}">Account Details</a> and shoppers get tap-to-chat buttons, so they message you first.</p>
+{% endblock %}

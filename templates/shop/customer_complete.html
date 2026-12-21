@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load shop_tags %}
+{% block title %}Set up your account{% endblock %}
+{% block content %}
+{# A pop-up that cannot be closed: it has no close button, no outside click and no Escape key. #}
+<div class="modal d-block sf-setup-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sf-setup-title" style="background:rgba(0,0,0,.55);overflow-y:auto">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl sf-setup-dialog sf-compact">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title h5" id="sf-setup-title">{% if first_time %}Set up your account{% else %}Please complete your account{% endif %}</h1>
+      </div>
+      <form method="post" id="sf-setup-form" novalidate>
+        {% csrf_token %}
+        <div class="modal-body">
+          <p class="small text-muted">
+            {% if first_time %}Welcome to {{ SHOP_NAME }}! Signed in as <strong>{{ customer.email }}</strong>. Please fill in the details below to start shopping.
+            {% else %}We added a few details to {{ SHOP_NAME }} accounts. Please fill in what is missing to continue. Your orders and wishlist are safe.{% endif %}
+          </p>
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors.0 }}</div>{% endif %}
+          <div class="row">
+            <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.first_name %}</div>
+            <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.last_name %}</div>
+            <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.username %}</div>
+            <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.phone %}</div>
+          </div>
+          <div class="row">
+            <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.street %}</div>
+            {% include "shop/_address_dropdowns.html" with form=form field_template="shop/_customer_field.html" col="col-lg-3 col-sm-6" %}
+          </div>
+          {% if form.needs_password %}
+          <div class="row">
+            <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.password %}</div>
+            <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.confirm_password %}</div>
+          </div>
+          {% endif %}
+          <input type="hidden" name="next" value="{{ next }}">
+        </div>
+      </form>
+      <div class="modal-footer justify-content-between">
+        <button class="btn btn-primary" type="submit" form="sf-setup-form">Save and continue</button>
+        <form method="post" action="{% sfurl 'customer_logout' %}">{% csrf_token %}
+          <button class="btn btn-link btn-sm" type="submit">Log out instead</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{% static_v 'js/address-picker.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "shop/_settings_base.html" %}
+{% load shop_tags %}
+{% block title %}Settings: Account Details{% endblock %}
+{% block settings_body %}
+    <header class="sf-acct-head">
+      <div class="sf-acct-who">
+        <div class="sf-eyebrow-sf">My account</div>
+        <h1>{{ customer.full_name }}</h1>
+        <p class="text-muted small mb-0">{{ customer.email }} &middot; Member since {{ customer.created_at|date:"M j, Y" }}</p>
+      </div>
+      <div class="sf-acct-tiles">
+        <a class="sf-acct-tile" href="{% sfurl 'my_orders' %}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+          <span><strong>My orders</strong><small>{{ order_count }} order{{ order_count|pluralize }}</small></span><svg class="sf-acct-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
+        <a class="sf-acct-tile" href="{% sfurl 'wishlist' %}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/></svg>
+          <span><strong>Wishlist</strong><small>{{ wish_count }} item{{ wish_count|pluralize }}</small></span><svg class="sf-acct-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </header>
+    <h2 class="sf-acct-section">Your details <small>These fill in checkout for you.</small></h2>
+    <form method="post" novalidate>{% csrf_token %}
+      <p class="sf-ro-note sf-ro-top" id="ro-help">Username and contact number are changed under <a href="{% sfurl 'customer_credentials' %}">Account Credentials</a>.</p>
+      <div class="row">
+        <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.first_name %}</div>
+        <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.last_name %}</div>
+        <div class="col-lg-3 col-sm-6">
+          <div class="mb-3"><span class="form-label d-block" id="ro-username-l">Username</span>
+            <div class="sf-ro-box" id="ro-username" role="textbox" aria-readonly="true" aria-labelledby="ro-username-l" aria-describedby="ro-help">{{ customer.username|default:"" }}</div></div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+          <div class="mb-3"><span class="form-label d-block" id="ro-phone-l">Contact Number</span>
+            <div class="sf-ro-box" id="ro-phone" role="textbox" aria-readonly="true" aria-labelledby="ro-phone-l" aria-describedby="ro-help">{{ customer.phone }}</div></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-lg-3 col-sm-6">{% include "shop/_customer_field.html" with field=form.street %}</div>
+        {% include "shop/_address_dropdowns.html" with form=form field_template="shop/_customer_field.html" col="col-lg-3 col-sm-6" %}
+      </div>
+      {% include "shop/_customer_field.html" with field=form.messenger %}
+      <div class="row">
+        <div class="col-12 sf-acct-actions">
+          <button class="sf-btn sf-btn-cta sf-acct-save" type="submit">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+            Save my details</button>
+        </div>
+      </div>
+    </form>
+{% endblock %}
+{% block settings_scripts %}<script src="{% static_v 'js/address-picker.js' %}"></script>{% endblock %}

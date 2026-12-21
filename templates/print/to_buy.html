@@ -1,0 +1,86 @@
+{% load static shop_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ title }} | {{ store }}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/shelffolio-favicon.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static_v 'css/printdoc.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/tobuy.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/popup.css' %}">
+</head>
+<body class="pd-body tb-body">
+  <a class="pd-skip" href="#doc">Skip to the list</a>
+  <header class="pd-toolbar">
+    <a class="pd-back" href="{{ back_url }}"><span aria-hidden="true">&lsaquo;</span> Back to Stocks</a>
+    <div class="pd-actions">
+      <button type="button" class="pd-btn pd-btn-gold" id="tb-check">Generate Checklist</button>
+      <button type="button" class="pd-btn pd-btn-main" id="tb-print">Print</button>
+      <button type="button" class="pd-btn" id="tb-image">Save as Image</button>
+    </div>
+    <div class="tb-paper">
+      <label for="tb-size">Paper Size</label>
+      <select id="tb-size">{% for p in papers %}<option value="{{ p.key }}">{{ p.label }}</option>{% endfor %}</select>
+      <label for="tb-orient">Direction</label>
+      <select id="tb-orient"><option value="portrait">Portrait (Tall)</option><option value="landscape">Landscape (Wide)</option></select>
+    </div>
+    <p class="pd-help" id="tb-status" role="status" aria-live="polite">Type how many of each item to buy, choose your paper, then <strong>Print</strong>, <strong>Save as Image</strong> or <strong>Generate Checklist</strong> to tick items off while shopping.</p>
+  </header>
+
+  <div class="tb-wrap">
+    <section class="tb-add" aria-labelledby="tb-add-h">
+      <h2 id="tb-add-h">Add an Item To This List</h2>
+      <p class="tb-hint">Type a product name and pick it from the suggestions. A name not in your products yet can be added as a new product, marked <strong>Out of Stock</strong>.</p>
+      <div class="tb-combo">
+        <input id="tb-search" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="tb-suggest" aria-autocomplete="list" placeholder="Type a product name" maxlength="200">
+        <ul id="tb-suggest" role="listbox" aria-label="Matching products" hidden></ul>
+      </div>
+      <p class="tb-msg" id="tb-msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <main id="doc" class="pd-paper tb-sheet" tabindex="-1">
+      <div class="pd-head">
+        <p class="pd-store">{{ store }}</p>
+        <h1 class="pd-title">{{ title }}</h1>
+        <p class="pd-subtitle">{{ subtitle }}</p>
+      </div>
+      <dl class="pd-meta"><div><dt>Date</dt><dd>{{ date }}</dd></div><div><dt>Items</dt><dd id="tb-total">{{ count }}</dd></div></dl>
+      <p class="pd-empty tb-empty" id="tb-empty"{% if count %} hidden{% endif %}>Nothing is on this list yet. Use “Add an Item To This List” above.</p>
+      {% for sec in sections %}
+      <section class="pd-section tb-section" data-section="{{ sec.key }}"{% if sec.key == 'added' %} hidden{% endif %}>
+        <h2><span class="tb-heading">{{ sec.heading }}</span> (<span class="tb-n">{{ sec.rows|length }}</span>)</h2>
+        <table class="pd-table tb-table">
+          <colgroup><col style="width:9%"><col style="width:30%"><col style="width:46%"><col class="tb-x" style="width:15%"></colgroup>
+          <thead><tr><th scope="col" class="pd-center">Bought</th><th scope="col">How Many</th><th scope="col">Item</th><th scope="col" class="tb-x"><span class="visually-hidden">Remove</span></th></tr></thead>
+          <tbody>
+          {% for r in sec.rows %}
+            <tr data-id="{{ r.id }}" data-name="{{ r.name }}" data-size="{{ r.size }}">
+              <td class="pd-center"><span class="pd-box" aria-hidden="true"></span></td>
+              <td class="tb-how">
+                <span class="tb-edit"><input class="tb-amt" type="text" inputmode="decimal" maxlength="12" placeholder="Qty" aria-label="How many of {{ r.name }}{% if r.size %} ({{ r.size }}){% endif %}"><input class="tb-unit" type="text" list="tb-units" maxlength="30" placeholder="Unit" aria-label="Unit for {{ r.name }}{% if r.size %} ({{ r.size }}){% endif %}"></span>
+                <span class="tb-final"></span>
+              </td>
+              <td><span class="pd-main">{{ r.name }}</span>{% if r.size %}<span class="pd-sub">{{ r.size }}</span>{% endif %}</td>
+              <td class="tb-x"><button type="button" class="tb-remove" aria-label="Take {{ r.name }} off this list">Take Off</button></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endfor %}
+      <p class="pd-note">Taking an item off this list does not change your stock.</p>
+    </main>
+    <p class="tb-reset"><button type="button" class="pd-btn tb-btn-quiet" id="tb-reset">Start Over (Clear What I Typed)</button></p>
+  </div>
+
+  <datalist id="tb-units"><option value="Pack"><option value="Packs"><option value="Case"><option value="Cases"><option value="Ream"><option value="Reams"><option value="Box"><option value="Boxes"><option value="Dozen"><option value="Piece"><option value="Pieces"><option value="Bundle"><option value="Set"><option value="Roll"><option value="Bottle"><option value="Sack"></datalist>
+  <form id="tb-csrf" hidden>{% csrf_token %}</form>
+  <style id="tb-page"></style>
+  {{ data|json_script:"tb-data" }}
+  <script src="{% static_v 'js/popup.js' %}"></script>
+  <script src="{% static_v 'js/tobuy.js' %}"></script>
+</body>
+</html>

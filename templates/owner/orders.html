@@ -1,0 +1,40 @@
+{% extends "owner/base.html" %}
+{% load shop_tags %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Orders</h1>
+<ul class="nav nav-pills mb-2 small">
+  {% for value, label in tabs %}<li class="nav-item"><a class="nav-link py-1{% if status == value %} active{% endif %}" href="?status={{ value }}">{{ label }}</a></li>{% endfor %}
+</ul>
+<form method="get" class="mb-3 d-flex gap-2" style="max-width:28rem">
+  <input type="hidden" name="status" value="{{ status }}">
+  <input class="form-control form-control-sm" type="search" name="q" value="{{ q }}" placeholder="Order number, name or phone" aria-label="Search orders">
+  <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+</form>
+{% if page.object_list %}
+<form method="get" action="{% url 'owner:orders_picking' %}">
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <button class="btn btn-outline-dark btn-lg" type="submit">&#128424; Picking list for ticked orders</button>
+  <span class="small text-muted">Tick the orders you want on one list, then press the button. The same item is added up for you.</span>
+</div>
+<div class="table-responsive"><table class="table table-sm align-middle">
+  <thead><tr><th><span class="visually-hidden">Tick to include</span></th><th>Order</th><th>Shopper</th><th>Items</th><th>How</th><th>Status</th><th>Placed</th><th><span class="visually-hidden">Checklist</span></th></tr></thead>
+  <tbody>
+  {% for o in page.object_list %}
+    <tr{% if not o.owner_seen %} class="table-warning"{% endif %}>
+      <td><input class="form-check-input" style="width:1.6rem;height:1.6rem" type="checkbox" name="ids" value="{{ o.pk }}" id="pick{{ o.pk }}" aria-label="Include order {{ o.reference }} in the picking list"></td>
+      <td><a href="{% url 'owner:order_detail' o.pk %}"><strong>{{ o.reference }}</strong></a>{% if not o.owner_seen %} <span class="badge text-bg-danger">New</span>{% endif %}</td>
+      <td>{{ o.name }}<br><small class="text-muted">{{ o.phone }}</small></td>
+      <td>{{ o.active_items|length }}</td>
+      <td>{{ o.get_fulfilment_display }}</td>
+      <td><span class="badge text-bg-secondary">{{ o.get_status_display }}</span>{% if o.confirm_state == 'requested' %} <span class="badge text-bg-warning">Awaiting shopper</span>{% elif o.confirm_state == 'declined' %} <span class="badge text-bg-danger">Declined</span>{% elif o.confirm_state == 'accepted' and o.status == 'preparing' %} <span class="badge text-bg-success">Confirmed</span>{% endif %}</td>
+      <td>{{ o.created_at|date:"M j, g:i A" }}</td>
+      <td><a class="btn btn-sm btn-outline-dark" href="{% url 'owner:order_print' o.pk %}">Checklist</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+</form>
+{% if page.has_other_pages %}<nav class="small">{% if page.has_previous %}<a href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">&laquo; Newer</a>{% endif %} Page {{ page.number }} of {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Older &raquo;</a>{% endif %}</nav>{% endif %}
+{% else %}<p class="text-muted">No orders here yet.</p>{% endif %}
+{% endblock %}

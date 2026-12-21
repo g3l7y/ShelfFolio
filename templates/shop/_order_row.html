@@ -1,0 +1,30 @@
+{% load shop_tags %}
+<article class="sf-orow">
+  <div class="sf-orow-id">
+    <a class="sf-orow-ref" href="{% sfurl 'order_detail' o.token %}">{{ o.reference }}</a>
+    <span class="sf-orow-date">{{ o.created_at|date:"M j, Y" }}</span>
+    <span class="sf-orow-kind">{{ o.get_fulfilment_display }}</span>
+  </div>
+  <div class="sf-orow-items">
+    {% for i in o.active_items|slice:":3" %}<span>{{ i.qty }} &times; {{ i.name }}</span>{% endfor %}
+    {% if o.active_items|length > 3 %}<span class="text-muted">+ {{ o.active_items|length|add:"-3" }} more</span>{% endif %}
+  </div>
+  <div class="sf-orow-total">
+    {% if o.grand_total is not None %}<strong>&#8369;{{ o.grand_total|floatformat:2 }}</strong>{% else %}<span class="text-muted">Total to be confirmed</span>{% endif %}
+  </div>
+  <div class="sf-orow-status">
+    <span class="sf-ostatus is-{{ o.status }}">{{ o.status_label }}</span>
+    {% if o.progress %}
+    <ol class="sf-oprog" aria-label="Order progress">
+      {% for label, state in o.progress %}<li class="is-{{ state }}"{% if state == 'current' %} aria-current="step"{% endif %}><span>{{ label }}</span></li>{% endfor %}
+    </ol>
+    {% endif %}
+  </div>
+  <div class="sf-orow-go">
+    <a class="sf-btn sf-btn-ghost-dark sf-btn-sm" href="{% sfurl 'order_detail' o.token %}">View</a>
+    <a class="sf-btn sf-btn-ghost-dark sf-btn-sm" href="{% sfurl 'order_print' o.token %}">Checklist</a>
+    {% if customer and o.customer_id == customer.pk%}
+    <form method="post" action="{% sfurl 'order_reorder' o.token %}">{% csrf_token %}<button class="sf-btn sf-btn-ghost-dark sf-btn-sm" type="submit">Order again</button></form>
+    {% endif %}
+  </div>
+</article>

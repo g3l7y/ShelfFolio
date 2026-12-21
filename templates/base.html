@@ -1,0 +1,297 @@
+{% load static shop_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse {{ SHOP_NAME }} products, prices and variants.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231c1b17%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2718%27 text-anchor=%27middle%27 fill=%27%23c8a24a%27 font-family=%27Arial%27%3E%E2%82%B1%3C/text%3E%3C/svg%3E">
+  <title>{% block title %}Home{% endblock %} | {{ SHOP_NAME }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static_v 'css/storefront.css' %}" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+  <noscript><style>.sf-catdrawer{visibility:visible!important;opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body data-bs-theme="{% if theme_dark %}dark{% else %}light{% endif %}" class="d-flex flex-column min-vh-100 sf-theme-{{ business.template|default:'classic' }}{% if category %} sf-pinned{% endif %}">
+  <a class="visually-hidden-focusable" href="#main">Skip to content</a>
+  {% if request.sf_preview %}
+  <div class="alert alert-warning rounded-0 mb-0 py-2 text-center small" role="status">
+    Preview only: this storefront is not published yet, so only you can see it.
+    <a href="{% url 'owner:publish' %}">Go to Publish</a>
+  </div>
+  {% endif %}
+
+  <header class="sf-header" id="sf-header">
+    <div class="sf-mainbar">
+      <div class="container sf-mainbar-grid">
+        <a class="sf-brand" href="{% sfurl 'home' %}"><img class="sf-brand-logo" src="{% static 'img/ej-logo.png' %}" alt="{{ SHOP_NAME }} logo" width="48" height="48"><span class="sf-brand-name">{{ SHOP_NAME }}</span></a>
+
+        <form class="sf-search" role="search" action="{% sfurl 'shop' %}" method="get">
+          <label class="visually-hidden" for="nav-q">Search products</label>
+          <input id="nav-q" class="sf-search-input" type="search" name="q" autocomplete="off"
+                 placeholder="Search for products, brands and categories" value="{{ query|default:'' }}">
+          <button class="sf-search-btn" type="submit" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="d-none d-sm-inline">Search</span>
+          </button>
+        </form>
+
+        <div class="sf-actions">
+          <a href="{% sfurl 'cart' %}" class="sf-cart-link" aria-label="Cart{% if cart_count %}, {{ cart_count }} item{{ cart_count|pluralize }}{% endif %}">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/></svg>
+            <span class="sf-cart-text">Cart</span>
+            {% if cart_count %}<span class="sf-cart-badge" aria-hidden="true">{{ cart_count }}</span>{% endif %}
+          </a>
+
+          <a href="{% sfurl 'my_orders' %}" class="sf-icon-link" aria-label="My orders"{% if request.resolver_match.url_name == 'my_orders' or request.resolver_match.url_name == 'order_track' %} aria-current="page"{% endif %}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="m3.5 7.5 8.5 4.5 8.5-4.5M12 12v9"/></svg>
+            <span class="sf-icon-label">My Orders</span>
+          </a>
+
+          <a href="{% if customer %}{% sfurl 'wishlist' %}{% else %}{% sfurl 'customer_login' %}?next={{ request.get_full_path|urlencode }}&why=wishlist{% endif %}" class="sf-icon-link" aria-label="Wishlist{% if wishlist_count %}, {{ wishlist_count }} saved item{{ wishlist_count|pluralize }}{% endif %}"{% if request.resolver_match.url_name == 'wishlist' %} aria-current="page"{% endif %}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.4 4.8 6.6 4.5c1.9-.2 3.7.8 5.4 2.9 1.7-2.1 3.5-3.1 5.4-2.9 3.2.3 4.9 3.5 3.8 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>
+            <span class="sf-icon-label">Wishlist</span>
+            <span class="sf-badge" id="sf-wish-badge" aria-hidden="true"{% if not wishlist_count %} hidden{% endif %}>{{ wishlist_count }}</span>
+          </a>
+
+          {% if not customer %}
+          <a href="{% sfurl 'customer_login' %}?next={{ request.get_full_path|urlencode }}&why=notifications" class="sf-icon-link" aria-label="Notifications: log in to see them">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.6 2H4.4L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+            <span class="sf-icon-label">Notifications</span>
+          </a>
+          {% else %}
+          <div class="dropdown sf-menu">
+            <button type="button" class="sf-icon-link" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"
+                    aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.6 2H4.4L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+              <span class="sf-icon-label">Notifications</span>
+              {% if unread_count %}<span class="sf-badge" aria-hidden="true">{{ unread_count }}</span>{% endif %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end sf-dropdown">
+              <div class="sf-dd-head"><strong>Notifications</strong>
+                {% if unread_count %}<form method="post" action="{% sfurl 'notifications_read' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="sf-dd-link">Mark all as read</button></form>{% endif %}
+              </div>
+              {% for n in notifications %}
+                {% if n.link %}<a class="sf-note{% if not n.is_read %} is-unread{% endif %}" href="{{ n.link }}">{% else %}<div class="sf-note{% if not n.is_read %} is-unread{% endif %}">{% endif %}
+                  <span class="sf-note-title">{{ n.title }}</span>
+                  {% if n.body %}<span class="sf-note-body">{{ n.body }}</span>{% endif %}
+                  <span class="sf-note-time">{{ n.created_at|timesince }} ago</span>
+                {% if n.link %}</a>{% else %}</div>{% endif %}
+              {% empty %}
+                <div class="sf-dd-empty">No notifications yet</div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="dropdown sf-menu">
+            <button type="button" class="sf-icon-link" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"
+                    aria-label="{% if customer %}Account menu for {{ customer.full_name }}{% else %}Account menu{% endif %}">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5"/></svg>
+              <span class="sf-icon-label">Account</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end sf-dropdown sf-dropdown-narrow">
+              {% if customer %}
+                <div class="sf-dd-head"><strong>{{ customer.full_name|truncatechars:24 }}</strong></div>
+                <a class="dropdown-item" href="{% sfurl 'customer_account' %}">Settings</a>
+                <form method="post" action="{% sfurl 'customer_logout' %}">{% csrf_token %}<button type="submit" class="dropdown-item">Log Out</button></form>
+              {% else %}
+                <a class="dropdown-item" href="{% sfurl 'customer_login' %}">Log In</a>
+                <a class="dropdown-item" href="{% sfurl 'customer_signup' %}">Sign Up</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if category %}
+    <nav class="sf-catbar" aria-label="Categories">
+      <div class="container sf-catrow" id="sf-catrow">
+        <button class="sf-allcats-btn" type="button" id="sf-allcats-btn" aria-expanded="false" aria-controls="sf-catdrawer">
+          <span class="sf-clip" aria-hidden="true"></span>All Categories<span class="sf-allcats-current">{{ category.name }}</span>
+        </button>
+        <div class="sf-catdrawer" id="sf-catdrawer">
+          <button type="button" class="sf-tab-arrow sf-tab-prev" id="sf-tab-prev" aria-label="Previous categories">&lsaquo;</button>
+          <ul class="sf-catlinks" id="sf-catlinks">
+            <li><a href="{% sfurl 'shop' %}"><span class="sf-clip" aria-hidden="true"></span><span class="sf-tab-name">All products</span></a></li>
+            {% for c in nav_categories %}
+            <li{% if category.pk == c.pk %} class="is-current"{% endif %}><a href="{% sfurl 'category' c.slug %}"{% if category.pk == c.pk %} aria-current="page"{% endif %}><span class="sf-clip" aria-hidden="true"></span><span class="sf-tab-name">{{ c.name }}</span></a></li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="sf-tab-arrow sf-tab-next" id="sf-tab-next" aria-label="More categories">&rsaquo;</button>
+        </div>
+      </div>
+    </nav>
+    {% endif %}
+  </header>
+
+  {% if messages %}
+  <div class="sf-toasts" aria-live="polite" aria-atomic="false">
+    {% for m in messages %}
+    <div class="sf-toast sf-toast-{{ m.level_tag|default:'info' }}" role="{% if m.level_tag == 'error' %}alert{% else %}status{% endif %}">
+      <span class="sf-toast-icon" aria-hidden="true">
+        {% if m.level_tag == 'success' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        {% elif m.level_tag == 'error' or m.level_tag == 'warning' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v8"/><circle cx="12" cy="18.5" r=".6"/></svg>
+        {% else %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 11v6"/><circle cx="12" cy="7" r=".6"/></svg>{% endif %}
+      </span>
+      <div class="sf-toast-body">
+        <strong class="sf-toast-title">{% if m.level_tag == 'success' %}Done{% elif m.level_tag == 'error' %}Something went wrong{% elif m.level_tag == 'warning' %}Please note{% else %}Heads up{% endif %}</strong>
+        <span class="sf-toast-text">{{ m }}</span>
+        {% if m.level_tag == 'success' and 'cart' in m.message and request.resolver_match.url_name != 'cart' %}<a class="sf-toast-link" href="{% sfurl 'cart' %}">View cart &rarr;</a>{% endif %}
+      </div>
+      <button type="button" class="sf-toast-close" aria-label="Dismiss message"><span aria-hidden="true">&times;</span></button>
+      <span class="sf-toast-timer" aria-hidden="true"></span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main id="main" tabindex="-1" class="container py-4 flex-grow-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="sf-store-footer mt-5">
+    <div class="container sf-footer-grid">
+      <div>
+        <div class="sf-footer-title">{{ SHOP_NAME }}</div>
+        <p class="mb-1">Browse our products, variants and prices, add what you need to your cart and check out.</p>
+        {% if business.contact_number %}<p class="sf-footer-contact mb-1"><a href="tel:{{ business.contact_number|cut:' '|cut:'-' }}"><svg class="sf-contact-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Phone"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>{{ business.contact_number }}</span></a></p>{% endif %}
+        {% if business.email %}<p class="sf-footer-contact mb-1"><a href="mailto:{{ business.email }}"><svg class="sf-contact-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Email"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6.2L20.5 7"/></svg><span>{{ business.email }}</span></a></p>{% endif %}
+        {% if business.social_links %}<p class="mb-0 mt-2 d-flex flex-wrap gap-1">{% for label, url in business.social_links %}<a class="btn btn-sm btn-outline-secondary" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>{% endif %}
+      </div>
+      <div>
+        <div class="sf-footer-title">Shop</div>
+        <ul class="list-unstyled mb-0">
+          <li><a href="{% sfurl 'shop' %}">All products</a></li>
+          {% for c in nav_categories|slice:":5" %}<li><a href="{% sfurl 'category' c.slug %}">{{ c.name }}</a></li>{% endfor %}
+        </ul>
+      </div>
+      <div>
+        <div class="sf-footer-title">Your account</div>
+        <ul class="list-unstyled mb-0">
+          <li><a href="{% sfurl 'cart' %}">Cart</a></li>
+          <li><a href="{% sfurl 'my_orders' %}">My Orders</a></li>
+          <li><a href="{% sfurl 'order_track' %}">Track an Order</a></li>
+          <li><a href="{% sfurl 'contact' %}">Contact the Owner</a></li>
+          {% if customer %}
+            <li><a href="{% sfurl 'customer_account' %}">My account</a></li>
+          {% else %}
+            <li><a href="{% sfurl 'customer_login' %}">Log In</a></li>
+            <li><a href="{% sfurl 'customer_signup' %}">Create an account</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="sf-footer-bottom">
+      <div class="container small d-flex flex-wrap justify-content-between gap-2">
+        <span>&copy; {{ SHOP_NAME }}. Prices may change without notice.
+          {% if OPEN_HOURS %}Open {{ OPEN_HOURS }}.{% endif %}</span>
+        <span class="sf-footer-promo">Want a store website like this? Build yours the easiest way. <a href="{% url 'accounts:landing' %}" target="_blank" rel="noopener"><strong>Visit {{ PLATFORM_NAME }} &rarr;</strong></a></span>
+      </div>
+    </div>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% if show_social_prompt %}{% include "shop/_social_modal.html" %}{% endif %}
+  <script>
+    // toasts: they fade out by themselves (CSS); the x closes one sooner
+    document.querySelectorAll(".sf-toast").forEach(function (t) {
+      var close = function () { t.classList.add("is-gone"); setTimeout(function () { t.remove(); }, 350); };
+      t.querySelector(".sf-toast-close").addEventListener("click", close);
+      t.addEventListener("animationend", function (e) { if (e.animationName === "sf-toast-out") { t.remove(); } });
+      t.addEventListener("keydown", function (e) { if (e.key === "Escape") { close(); } });
+    });
+  </script>
+  <script>
+    // wishlist hearts: save without leaving the page (the plain form still works without JavaScript)
+    document.addEventListener("submit", function (e) {
+      var form = e.target.closest ? e.target.closest(".sf-heart-form") : null;
+      if (!form || !window.fetch) return;
+      e.preventDefault();
+      var btn = form.querySelector(".sf-heart");
+      fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "XMLHttpRequest" }, credentials: "same-origin" })
+        .then(function (r) { return r.json().then(function (d) { if (d.login_required) { window.location.href = d.login_url; return null; } if (!r.ok) throw 0; return d; }); })
+        .then(function (d) {
+          if (!d) return;
+          btn.classList.toggle("is-saved", d.saved);
+          btn.setAttribute("aria-pressed", d.saved ? "true" : "false");
+          btn.setAttribute("aria-label", btn.getAttribute(d.saved ? "data-remove" : "data-add"));
+          var t = btn.querySelector(".sf-heart-text"); if (t) t.textContent = d.saved ? "Saved to wishlist" : "Save to wishlist";
+          var b = document.getElementById("sf-wish-badge"); if (b) { b.textContent = d.count; b.hidden = !d.count; }
+        })
+        .catch(function () { form.submit(); });
+    });
+  </script>
+  <script>
+    // category tabs: hidden until "All categories" is hovered or clicked; pinned open on a category page
+    (function () {
+      var hdr = document.getElementById("sf-header"), btn = document.getElementById("sf-allcats-btn");
+      var row = document.getElementById("sf-catrow"), bar = document.getElementById("sf-catlinks");
+      if (!hdr || !btn || !bar) return;
+      var prev = document.getElementById("sf-tab-prev"), next = document.getElementById("sf-tab-next");
+      var pinned = document.body.classList.contains("sf-pinned"), hidden = false, clicked = false, hovering = false;
+      var canHover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
+      function arrows() {
+        prev.classList.toggle("is-on", bar.scrollLeft > 4);
+        next.classList.toggle("is-on", bar.scrollLeft < bar.scrollWidth - bar.clientWidth - 4);
+      }
+      function render() {
+        var open = clicked || hovering || (pinned && !hidden);
+        hdr.classList.toggle("tabs-open", open);
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) { setTimeout(arrows, 30); }
+      }
+      btn.addEventListener("click", function () {
+        var open = hdr.classList.contains("tabs-open");
+        if (open) { clicked = false; hovering = false; hidden = true; } else { clicked = true; hidden = false; }
+        render();
+      });
+      if (canHover) {
+        btn.addEventListener("mouseenter", function () { hovering = true; render(); });
+        row.addEventListener("mouseleave", function () { hovering = false; render(); });
+      }
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") { clicked = false; hovering = false; hidden = true; render(); } });
+      document.addEventListener("click", function (e) {
+        if (clicked && !row.contains(e.target)) { clicked = false; render(); }
+      });
+      var cur = bar.querySelector(".is-current");
+      var KEY = "sf-catlinks-scroll", saved = null;
+      try { saved = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {}
+      function jump(x) {
+        bar.style.scrollBehavior = "auto";   // instant, never animated
+        bar.scrollLeft = x;
+        bar.style.scrollBehavior = "";
+      }
+      function revealCurrent() {
+        if (!cur) return;
+        var l = cur.offsetLeft, r = l + cur.offsetWidth, v = bar.scrollLeft;
+        if (l < v + 8 || r > v + bar.clientWidth - 8) {
+          jump(Math.max(0, Math.min(l - 24, r - bar.clientWidth + 24)));
+        }
+      }
+      var savedX = (saved !== null && saved !== "" && !isNaN(parseFloat(saved))) ? parseFloat(saved) : null;
+      if (savedX !== null) { jump(savedX); revealCurrent(); }
+      else if (cur) { jump(Math.max(0, cur.offsetLeft - 24)); }
+      if (savedX !== null) {
+        // layout (fonts/images) may shift on load: re-apply once, instantly
+        window.addEventListener("load", function () { if (!bar.dataset.touched) { jump(savedX); revealCurrent(); arrows(); } });
+        ["wheel", "touchstart", "pointerdown"].forEach(function (ev) {
+          bar.addEventListener(ev, function () { bar.dataset.touched = "1"; }, { passive: true, once: true });
+        });
+      }
+      bar.addEventListener("click", function (e) {
+        var a = e.target.closest && e.target.closest("a");
+        if (a) { try { sessionStorage.setItem(KEY, String(bar.scrollLeft)); } catch (err) {} }
+      });
+      next.addEventListener("click", function () { bar.scrollLeft += Math.max(200, bar.clientWidth * 0.8); });
+      prev.addEventListener("click", function () { bar.scrollLeft -= Math.max(200, bar.clientWidth * 0.8); });
+      bar.addEventListener("scroll", arrows, { passive: true });
+      window.addEventListener("resize", arrows);
+      window.addEventListener("load", arrows);
+      render();
+    })();
+  </script>
+</body>
+</html>

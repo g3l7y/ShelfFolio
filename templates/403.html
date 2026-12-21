@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-5">You Can't Open This Page</h1>
+  <p class="lead">This area is only for the store owner.</p>
+  {% if business %}
+  <a class="btn btn-primary" href="{% url 'storefront:home' business.slug %}">Back to the Shop</a>
+  <a class="btn btn-outline-secondary" href="{% url 'storefront:shop' business.slug %}">Browse All Products</a>
+  {% else %}
+  <a class="btn btn-primary" href="{% url 'accounts:landing' %}">Back to ShelfFolio</a>
+  {% endif %}
+</div>
+{% endblock %}

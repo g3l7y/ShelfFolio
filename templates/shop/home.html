@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static shop_tags %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="sf-hero">
+  <div class="sf-hero-copy">
+    <span class="sf-eyebrow">Welcome to {{ SHOP_NAME }}</span>
+    <h1>{% if business.is_default %}Everything for School, Office and Home{% else %}Shop {{ SHOP_NAME }}{% endif %}</h1>
+    <p>{% if business.is_default %}School and office supplies, paper, art, tapes, household items and more, with clear prices for every variant.{% else %}Browse our products, variants and prices, then add what you need to your cart.{% endif %}</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="sf-btn sf-btn-cta" href="{% sfurl 'shop' %}">Shop All Products</a>
+      {% if categories %}<a class="sf-btn sf-btn-ghost" href="#categories">Browse Categories</a>{% endif %}
+    </div>
+  </div>
+  <div class="sf-hero-photos" aria-hidden="true">
+    {% for p in featured|slice:":3" %}{% if p.image %}<figure><img src="{% if p.thumbnail %}{{ p.thumbnail.url }}{% else %}{{ p.image.url }}{% endif %}" alt="{{ p.name }}" width="240" height="240" loading="lazy"></figure>{% endif %}{% endfor %}
+  </div>
+</section>
+
+<ul class="sf-perks">
+  <li><strong>Wide Selection</strong><span>{% if categories %}{{ categories|length }} categor{{ categories|length|pluralize:"y,ies" }} to browse{% else %}Browse our range{% endif %}</span></li>
+  <li><strong>Clear Variants and Prices</strong><span>Compare every variant and pack on one page</span></li>
+  <li><strong>Easy Ordering</strong><span>Add to cart or buy now in a few taps</span></li>
+</ul>
+
+{% if categories %}
+<section id="categories" class="sf-section">
+  <div class="sf-section-head"><h2>Shop by Category</h2><a href="{% sfurl 'shop' %}">View all products &rsaquo;</a></div>
+  <div class="sf-cat-grid">
+    {% for c in categories|slice:":12" %}
+    <a class="sf-cat-tile category-tile" href="{% sfurl 'category' c.slug %}">
+      <span class="sf-cat-initial" aria-hidden="true">{{ c.name|slice:":1" }}</span>
+      <span class="sf-cat-name">{{ c.name }}</span>
+      <span class="sf-cat-count">{{ c.n_products }} product{{ c.n_products|pluralize }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="sf-section">
+  <div class="sf-section-head"><h2>Featured Products</h2><a href="{% sfurl 'shop' %}">See all &rsaquo;</a></div>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 sf-grid">
+    {% for p in featured %}{% include "shop/_card.html" %}{% empty %}<p>No products yet.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

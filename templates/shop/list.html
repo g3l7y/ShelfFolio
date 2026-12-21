@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load shop_tags %}
+{% block title %}{% if category %}{{ category.name }}{% elif query %}Search: {{ query }}{% else %}All products{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% sfurl 'home' %}">Home</a></li>
+    {% if category %}
+      <li class="breadcrumb-item"><a href="{% sfurl 'shop' %}">All products</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
+    {% else %}
+      <li class="breadcrumb-item active" aria-current="page">All products</li>
+    {% endif %}
+  </ol>
+</nav>
+<h1 class="sf-page-title">{% if category %}{{ category.name }}{% elif query %}Results for &ldquo;{{ query }}&rdquo;{% else %}All Products{% endif %}</h1>
+
+<button class="sf-filter-toggle d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#filter-panel" aria-expanded="false" aria-controls="filter-panel">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+  Filters
+</button>
+
+<div class="sf-shop-layout">
+  <aside id="filter-panel" class="sf-filters collapse d-lg-block" aria-label="Filters">
+    <form id="filters" method="get"
+          action="{% sfurl 'shop' %}"
+          hx-get="{% sfurl 'shop' %}"
+          hx-target="#results" hx-push-url="true"
+          hx-trigger="input changed delay:400ms from:#q, input changed delay:600ms from:.sf-price-input, change from:#filters">
+      <div class="sf-filter-group">
+        <label class="sf-filter-title" for="q">Search</label>
+        <input id="q" class="form-control" type="search" name="q" value="{{ query }}" placeholder="Product name">
+      </div>
+
+      <div class="sf-filter-group sf-catgroup" data-sf-drop data-all-label="All">
+        <button type="button" class="sf-cat-toggle" aria-expanded="false" aria-controls="sf-catpanel">
+          <span class="sf-clip" aria-hidden="true"></span>
+          <span class="sf-cat-toggle-label">Categories</span>
+          <span class="sf-cat-toggle-current" data-sf-current>All</span>
+          <span class="sf-cat-caret" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="sf-catpanel" id="sf-catpanel">
+          <ul class="sf-cat-chips">
+            {% for c in categories %}
+            <li><label><input type="checkbox" name="category" value="{{ c.slug }}" data-label="{{ c.name }}" {% if c.slug in selected_categories %}checked{% endif %}><span class="sf-chip-tab"><span class="sf-clip" aria-hidden="true"></span>{{ c.name }}</span></label></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      {% if brands %}
+      <div class="sf-filter-group sf-catgroup" data-sf-drop data-all-label="All">
+        <button type="button" class="sf-cat-toggle" aria-expanded="false" aria-controls="sf-brandpanel">
+          <span class="sf-clip" aria-hidden="true"></span>
+          <span class="sf-cat-toggle-label">Brands</span>
+          <span class="sf-cat-toggle-current" data-sf-current>All</span>
+          <span class="sf-cat-caret" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="sf-catpanel" id="sf-brandpanel">
+          <ul class="sf-cat-chips">
+            {% for b in brands %}
+            <li><label><input type="checkbox" name="brand" value="{{ b }}" data-label="{{ b }}" {% if b in selected_brands %}checked{% endif %}><span class="sf-chip-tab"><span class="sf-clip" aria-hidden="true"></span>{{ b }}</span></label></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if show_price_filter %}
+      <div class="sf-filter-group">
+        <div class="sf-filter-title" id="price-title">Price (&#8369;)</div>
+        <div class="sf-price-range" role="group" aria-labelledby="price-title">
+          <input class="form-control sf-price-input" type="number" inputmode="decimal" min="0" step="any" name="price_min" value="{{ price_min }}" placeholder="Min" aria-label="Minimum price">
+          <span aria-hidden="true">&ndash;</span>
+          <input class="form-control sf-price-input" type="number" inputmode="decimal" min="0" step="any" name="price_max" value="{{ price_max }}" placeholder="Max" aria-label="Maximum price">
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="sf-filter-group">
+        <label class="sf-check"><input type="checkbox" id="in_stock" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}> <span>In Stock Only</span></label>
+      </div>
+
+      <noscript><button class="sf-btn sf-btn-cta w-100" type="submit">Apply Filters</button></noscript>
+      {% if has_filters %}<a class="sf-clear-all" href="{% if category %}{% sfurl 'category' category.slug %}{% else %}{% sfurl 'shop' %}{% endif %}">Clear all filters</a>{% endif %}
+    </form>
+  </aside>
+
+  <div id="results" aria-live="polite">
+    {% include "shop/_results.html" %}
+  </div>
+</div>
+<script>
+(function () {
+  var drops = Array.prototype.slice.call(document.querySelectorAll("[data-sf-drop]"));
+  if (!drops.length) return;
+  function setOpen(d, open) {
+    d.classList.toggle("is-open", open);
+    d.querySelector(".sf-cat-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function summary(d) {
+    var on = d.querySelectorAll("input:checked"), out = d.querySelector("[data-sf-current]");
+    out.textContent = on.length === 0 ? d.getAttribute("data-all-label") : on.length === 1 ? on[0].getAttribute("data-label") : on.length + " selected";
+  }
+  drops.forEach(function (d) {
+    summary(d);
+    d.querySelector(".sf-cat-toggle").addEventListener("click", function () {
+      var open = !d.classList.contains("is-open");
+      drops.forEach(function (o) { setOpen(o, false); });
+      setOpen(d, open);
+    });
+    d.addEventListener("change", function () { summary(d); });
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") drops.forEach(function (o) { setOpen(o, false); }); });
+  document.addEventListener("click", function (e) { drops.forEach(function (o) { if (!o.contains(e.target)) setOpen(o, false); }); });
+})();
+</script>
+{% endblock %}

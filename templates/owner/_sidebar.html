@@ -1,0 +1,39 @@
+{% load static %}<a class="sf-logo" href="{% url 'owner:dashboard' %}"><img class="sf-logo-img" src="{% static 'img/shelffolio-logo.png' %}" alt="" width="40" height="40">ShelfFolio</a>
+{% if business %}
+<div class="sf-biz">
+  <small>Your Business</small>
+  <strong>{{ business.name }}</strong>
+  <div class="mt-1">
+    {% if business.is_published %}<span class="badge text-bg-success">Published</span>
+    {% else %}<span class="badge text-bg-secondary">Not published</span>{% endif %}
+  </div>
+</div>
+{% endif %}
+<nav aria-label="Owner menu">
+  <ul class="sf-nav">
+    <li><a href="{% url 'owner:dashboard' %}" class="{% if url_name == 'dashboard' %}active{% endif %}" {% if url_name == 'dashboard' %}aria-current="page"{% endif %}><span class="sf-ico" aria-hidden="true">&#9638;</span>Dashboard</a></li>
+    <li class="sf-nav-title">Orders</li>
+    <li><a href="{% url 'owner:orders' %}" class="{% if url_name == 'orders' or url_name == 'order_detail' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#9993;</span>Orders{% if owner_new_orders %} <span class="badge text-bg-danger">{{ owner_new_orders }}</span>{% endif %}</a></li>
+    <li><a href="{% url 'owner:messages' %}" class="{% if url_name == 'messages' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#9998;</span>Inbox{% if owner_unread_messages %} <span class="badge text-bg-danger">{{ owner_unread_messages }}</span>{% endif %}</a></li>
+    <li><a href="{% url 'owner:notifications' %}" class="{% if url_name == 'notifications' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#128276;</span>Notifications{% if owner_notifications_unread %} <span class="badge text-bg-danger">{{ owner_notifications_unread }}</span>{% endif %}</a></li>
+    <li class="sf-nav-title">Catalog</li>
+    <li><a href="{% url 'owner:products' %}" class="{% if url_name == 'products' or url_name == 'product_add' or url_name == 'product_edit' %}active{% endif %}"{% if url_name == 'products' %} aria-current="page"{% endif %}><span class="sf-ico" aria-hidden="true">&#9776;</span>Products</a></li>
+    <li><a href="{% url 'owner:recent' %}" class="{% if url_name == 'recent' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#8635;</span>Recently Changed</a></li>
+    <li><a href="{% url 'owner:removed' %}" class="{% if url_name == 'removed' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#10005;</span>Removed</a></li>
+    <li class="sf-nav-title">Needs Attention</li>
+    <li><a href="{% url 'owner:stocks' %}" class="{% if url_name == 'stocks' or url_name == 'out_of_stock' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#9888;</span>Stocks</a></li>
+    <li><a href="{% url 'owner:no_price' %}" class="{% if url_name == 'no_price' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#8369;</span>No Price Yet</a></li>
+    <li><a href="{% url 'owner:needs_review' %}" class="{% if url_name == 'needs_review' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#10003;</span>Needs Review</a></li>
+    <li><a href="{% url 'owner:no_picture' %}" class="{% if url_name == 'no_picture' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#9635;</span>No Picture</a></li>
+    <li class="sf-nav-title">Settings</li>
+    <li><a href="{% url 'owner:account_details' %}" class="{% if url_name == 'account_details' or url_name == 'account_credentials' or url_name == 'account_preferences' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#9786;</span>Settings</a></li>
+    <li class="sf-nav-title">Storefront</li>
+    <li><a href="{% url 'owner:publish' %}" class="{% if url_name == 'publish' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#10086;</span>Template &amp; Publish</a></li>
+  </ul>
+</nav>
+<div class="sf-side-foot">
+  <a class="btn btn-sm btn-outline-light" href="{% if business %}{% url 'storefront:home' business.slug %}{% else %}{% url 'accounts:landing' %}{% endif %}" target="_blank" rel="noopener">View Shop &#8599;</a>
+  <form method="post" action="{% url 'owner:logout' %}">{% csrf_token %}
+    <button class="btn btn-sm btn-light w-100" type="submit">Log Out</button>
+  </form>
+</div>

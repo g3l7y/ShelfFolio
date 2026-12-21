@@ -1,0 +1,19 @@
+{% load shop_tags %}{# one Buy-as option: row.v is the variant, row.form its quick form #}
+<div class="pp-opt" id="pp-opt-{{ row.v.pk }}" data-option="{{ row.v.pk }}">
+  <form class="pp-form pp-oform" method="post" action="{% url 'owner:panel_option' row.v.pk %}">
+    {% csrf_token %}
+    {% if row.form.non_field_errors %}<div class="pp-errors" role="alert">{{ row.form.non_field_errors }}</div>{% endif %}
+    <div class="pp-ofields">
+      <div>{% include "owner/_field.html" with field=row.form.pack_unit %}</div>
+      <div>{% include "owner/_field.html" with field=row.form.contents %}</div>
+      <div>{% include "owner/_field.html" with field=row.form.pack_price %}</div>
+      <div class="pp-review"><div class="form-check">{{ row.form.needs_review }}<label class="form-check-label" for="{{ row.form.needs_review.id_for_label }}">Needs Review</label></div></div>
+    </div>
+    <details class="pp-note" {% if row.form.internal_note.value or row.form.internal_note.errors %}open{% endif %}><summary>Private Note</summary>
+      {% include "owner/_field.html" with field=row.form.internal_note %}</details>
+    {% include "owner/_pp_savebar.html" with label="Save Option" section="opt" ref=row.v.pk %}
+  </form>
+  <div class="pp-oside">
+    <a class="btn btn-sm btn-outline-danger pp-remove-opt" href="{% url 'owner:variant_remove' row.v.pk %}" data-name="{{ row.v.label }}">Remove Option</a>
+  </div>
+</div>

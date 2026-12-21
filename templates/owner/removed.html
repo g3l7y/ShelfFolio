@@ -1,0 +1,75 @@
+{% extends "owner/base.html" %}
+{% load static shop_tags %}
+{% block title %}Removed{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static_v 'css/review.css' %}">
+<div class="sf-pagehead"><div><h1 class="h3 mb-0">Removed Items</h1>
+  <div class="text-muted">These are hidden from your shop. Restore them, or delete them forever.</div></div></div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5"><label class="visually-hidden" for="q">Search</label>
+    <input id="q" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search removed items"></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Search</button></div>
+</form>
+
+<form method="post" action="{% url 'owner:removed_bulk' %}" id="rm-form">
+  {% csrf_token %}
+  {% if products or variants %}
+  <div class="rm-bar">
+    <label class="rm-all"><input type="checkbox" class="rm-box" id="rm-all"> <span>Select All</span></label>
+    <span class="small text-muted" id="rm-count" aria-live="polite">0 selected</span>
+    <span class="rm-actions">
+      <button type="submit" class="btn btn-success" name="action" value="restore">Restore Selected</button>
+      <button type="submit" class="btn btn-danger" name="action" value="delete" data-confirm="Delete the selected items forever? This cannot be undone." data-confirm-title="Delete Forever?" data-confirm-ok="Delete Forever">Delete Selected Forever</button>
+    </span>
+  </div>
+  {% endif %}
+
+  <h2 class="h6 mt-3">Removed Products ({{ products|length }})</h2>
+  <ul class="rm-list">
+  {% for p in products %}
+    <li class="rm-item">
+      <input type="checkbox" class="rm-box rm-pick" name="p" value="{{ p.pk }}" aria-label="Select {{ p.name }}">
+      {% include "owner/_thumb.html" with product=p %}
+      <div class="rm-info"><div class="rm-name">{{ p.name }}</div>
+        <div class="rm-sub">{{ p.category.name }} &middot; Removed {{ p.removed_at|date:"j M Y H:i" }}</div></div>
+      <div class="rm-actions">
+        <button class="btn btn-sm btn-success" type="submit" name="one" value="restore:p:{{ p.pk }}">Restore</button>
+        <button class="btn btn-sm btn-outline-danger" type="submit" name="one" value="delete:p:{{ p.pk }}" data-confirm="Delete {{ p.name }} and all its variants forever? This cannot be undone." data-confirm-title="Delete Forever?" data-confirm-ok="Delete Forever">Delete Forever</button>
+      </div>
+    </li>
+  {% empty %}<li class="rm-empty">No removed products.</li>{% endfor %}
+  </ul>
+
+  <h2 class="h6 mt-4">Removed Variants ({{ variants|length }})</h2>
+  <ul class="rm-list">
+  {% for v in variants %}
+    <li class="rm-item">
+      <input type="checkbox" class="rm-box rm-pick" name="v" value="{{ v.pk }}" aria-label="Select {{ v.product.name }} {{ v.label }}">
+      {% include "owner/_thumb.html" with product=v.product variant=v %}
+      <div class="rm-info"><div class="rm-name">{{ v.product.name }}</div>
+        <div class="rm-sub">{{ v.variant_name }} {{ v.pack_unit|default:"Standard" }}{% if v.contents %} &middot; {{ v.contents }}{% endif %}</div></div>
+      <div class="rm-actions">
+        <button class="btn btn-sm btn-success" type="submit" name="one" value="restore:v:{{ v.pk }}">Restore</button>
+        <button class="btn btn-sm btn-outline-danger" type="submit" name="one" value="delete:v:{{ v.pk }}" data-confirm="Delete this variant of {{ v.product.name }} forever? This cannot be undone." data-confirm-title="Delete Forever?" data-confirm-ok="Delete Forever">Delete Forever</button>
+      </div>
+    </li>
+  {% empty %}<li class="rm-empty">No removed variants.</li>{% endfor %}
+  </ul>
+</form>
+<script>
+(function () {
+  var all = document.getElementById("rm-all");
+  if (!all) return;
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".rm-pick"));
+  function refresh() {
+    var n = boxes.filter(function (c) { return c.checked; }).length;
+    all.checked = n > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length;
+    document.getElementById("rm-count").textContent = n + " selected";
+    boxes.forEach(function (c) { c.closest(".rm-item").classList.toggle("is-picked", c.checked); });
+  }
+  all.addEventListener("change", function () { boxes.forEach(function (c) { c.checked = all.checked; }); refresh(); });
+  boxes.forEach(function (c) { c.addEventListener("change", refresh); });
+  refresh();
+})();
+</script>
+{% endblock %}

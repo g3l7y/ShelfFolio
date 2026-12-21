@@ -1,0 +1,16 @@
+{% load shop_tags %}
+<section class="pp-sec" id="pp{{ product.pk }}-details" aria-label="Product details">
+  <form class="pp-form" method="post" action="{% url 'owner:panel_details' product.pk %}">
+    {% csrf_token %}
+    <h3 class="pp-h"><span class="pp-num-badge">2</span> Product Details</h3>
+    {% if details.non_field_errors %}<div class="pp-errors" role="alert">{{ details.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">{% include "owner/_field.html" with field=details.name %}</div>
+      <div class="col-12 col-md-6 col-lg-3">{% include "owner/_field.html" with field=details.category %}</div>
+      <div class="col-12 col-md-6 col-lg-3">{% include "owner/_field.html" with field=details.brand %}</div>
+      <div class="col-12 col-lg-8">{% include "owner/_field.html" with field=details.description help="Shown to shoppers on the product page." %}</div>
+      <div class="col-12 col-lg-4">{% include "owner/_field.html" with field=details.new_category help="Type a name here to start a new category. It replaces the category chosen above." %}</div>
+    </div>
+    {% include "owner/_pp_savebar.html" with label="Save Details" section="details" %}
+  </form>
+</section>

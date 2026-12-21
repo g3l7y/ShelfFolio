@@ -1,0 +1,19 @@
+{% load shop_tags %}
+<section class="pp-sec" id="pp{{ product.pk }}-pictures" aria-label="Product picture">
+  <form class="pp-form" method="post" enctype="multipart/form-data" action="{% url 'owner:panel_picture' product.pk %}">
+    {% csrf_token %}
+    <h3 class="pp-h"><span class="pp-num-badge">3</span> Picture</h3>
+    {% if picture.non_field_errors %}<div class="pp-errors" role="alert">{{ picture.non_field_errors }}</div>{% endif %}
+    <div class="pp-picrow">
+      <div class="pp-picbox">{% include "owner/_thumb.html" with product=product size="xl" %}</div>
+      <div class="pp-picform">
+        <p class="small text-muted mb-2">{% if product.image %}Picture type: <strong>{{ product.get_image_kind_display }}</strong>.{% else %}No picture yet.{% endif %}
+          New pictures are cropped to the shape of a shop card. A variant can also have its own picture (see Variants below).</p>
+        {% include "owner/_field.html" with field=picture.picture %}
+        {% if picture.remove_picture %}<div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="remove_picture" id="{{ picture.remove_picture.id_for_label }}"><label class="form-check-label" for="{{ picture.remove_picture.id_for_label }}">{{ picture.remove_picture.label|titlecase }}</label></div>{% endif %}
+        {% if product.image and product.image_kind != "generated" %}<a class="btn btn-sm btn-outline-secondary mt-2" href="{% url 'owner:product_crop' product.pk %}?next={{ next_url|urlencode }}">Adjust Crop</a>{% endif %}
+      </div>
+    </div>
+    {% include "owner/_pp_savebar.html" with label="Save Picture" section="pictures" %}
+  </form>
+</section>

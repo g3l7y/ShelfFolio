@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load static shop_tags %}
+{% block title %}Your cart{% endblock %}
+{% block content %}
+<ol class="sf-steps" aria-label="Checkout steps">
+  <li class="is-current">1. Cart</li><li>2. Check out</li>
+</ol>
+<h1 class="sf-page-title">Your Cart{% if cart_count %} <span class="sf-title-count">({{ cart_count }} Item{{ cart_count|pluralize }})</span>{% endif %}</h1>
+{% if not lines %}
+  <div class="sf-empty">
+    <h2>Your Cart Is Empty</h2>
+    <p>Looks like you haven't added anything yet.</p>
+    <a class="sf-btn sf-btn-cta" href="{% sfurl 'shop' %}">Start Shopping</a>
+  </div>
+{% else %}
+<div class="sf-cart-layout">
+  <div class="sf-cart-lines">
+    <div class="sf-cart-bar">
+      <label class="sf-cart-selectall"><input type="checkbox" id="sf-select-all"> <span>Select all</span></label>
+      <span class="sf-cart-selected" id="sf-selected-count" aria-live="polite"></span>
+    </div>
+    {% for l in lines %}
+    {% with prod=l.variant.product %}
+    <div class="sf-cart-line{% if not l.available %} is-unavailable{% endif %}" data-key="{{ l.key }}">
+      <div class="sf-cart-pick">
+        <input type="checkbox" class="sf-cart-check" name="keys" value="{{ l.key }}" form="bulk-form" aria-label="Select {{ prod.name }}">
+      </div>
+      <a class="sf-cart-thumb" href="{% sfurl 'product_detail' prod.slug %}">
+        {% if l.variant.image %}<img src="{{ l.variant.image.url }}" alt="{{ prod.name }}" width="96" height="96" loading="lazy">
+        {% elif prod.image %}<img src="{% if prod.thumbnail %}{{ prod.thumbnail.url }}{% else %}{{ prod.image.url }}{% endif %}" alt="{{ prod.name }}" width="96" height="96" loading="lazy">
+        {% else %}<img class="is-placeholder" src="{% static 'img/placeholder.svg' %}" alt="{{ prod.name }}" width="96" height="96" loading="lazy">{% endif %}
+      </a>
+      <div class="sf-cart-info">
+        <a class="sf-cart-name" href="{% sfurl 'product_detail' prod.slug %}">{{ prod.name }}</a>
+        {% if not l.available %}<span class="sf-cart-oos"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> Out of stock. This item can't be checked out.</span>{% endif %}
+        {% if l.options|length > 1 %}
+        <div class="sf-cart-sub">Variant / Buy as</div>
+        {% else %}
+        <div class="sf-cart-sub">{{ l.variant.label }} &middot; {{ l.mode_label }}</div>
+        {% endif %}
+        <div class="sf-cart-unit">{% if l.unit_price is not None %}{{ l.unit_price|peso }} each{% else %}<span class="text-muted small">Ask the store for the price</span>{% endif %}</div>
+        <form method="post" action="{% sfurl 'cart_update' %}" class="sf-cart-form">{% csrf_token %}
+          <input type="hidden" name="key" value="{{ l.key }}">
+          {% if l.options|length > 1 %}
+          <label class="visually-hidden" for="opt-{{ forloop.counter }}">Variant or buy-as option for {{ prod.name }}</label>
+          <select id="opt-{{ forloop.counter }}" name="option" class="form-select form-select-sm sf-cart-option">
+            {% for o in l.options %}<option value="{{ o.key }}"{% if o.key == l.key %} selected{% endif %}{% if o.out and o.key != l.key %} disabled{% endif %}>{{ o.label }}{% if o.price is not None %} &mdash; {{ o.price|peso }}{% endif %}</option>{% endfor %}
+          </select>
+          {% endif %}
+          <label class="visually-hidden" for="qty-{{ forloop.counter }}">Quantity for {{ prod.name }}</label>
+          <input id="qty-{{ forloop.counter }}" type="number" name="qty" value="{{ l.qty }}" min="1" max="999" class="form-control form-control-sm sf-cart-qty" inputmode="numeric">
+          <noscript><button class="sf-link-btn" type="submit">Save</button></noscript>
+          <button class="sf-trash" type="submit" name="remove" value="1" data-name="{{ prod.name }}" aria-label="Remove {{ prod.name }} from cart" title="Remove">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+        </form>
+      </div>
+      <div class="sf-cart-total">{% if not l.available %}<span class="sf-cart-na">Unavailable</span>{% elif l.total is not None %}{{ l.total|peso }}{% endif %}</div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+    <form method="post" action="{% sfurl 'cart_remove_selected' %}" id="bulk-form" class="sf-cart-bulk" hidden>{% csrf_token %}
+      <span class="sf-cart-bulk-note" id="sf-bulk-note"></span>
+      <button type="submit" class="sf-delete-btn" id="sf-bulk-delete">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/><path d="M10 11v6M14 11v6"/></svg>
+        <span>DELETE</span><span class="sf-delete-count" id="sf-delete-count" aria-hidden="true"></span>
+      </button>
+    </form>
+    <a class="sf-back-link" href="{% sfurl 'shop' %}">&lsaquo; Continue shopping</a>
+  </div>
+
+  <aside class="sf-summary" aria-label="Order summary">
+    <h2>Order Summary</h2>
+    <div class="sf-summary-row"><span>Items</span><span>{{ buyable_count }}</span></div>
+    {% if total is not None %}<div class="sf-summary-row sf-summary-total"><span>Total</span><span>{{ total|peso }}</span></div>{% endif %}
+    {% if buyable_count %}<a class="sf-btn sf-btn-cta w-100" href="{% sfurl 'checkout' %}">Check Out</a>
+    {% else %}<button type="button" class="sf-btn sf-btn-cta w-100" disabled>Check Out</button>{% endif %}
+    {% if has_unavailable %}<p class="sf-summary-note sf-summary-warn">Out-of-stock items are not included. Remove them or wait until they are back.</p>{% endif %}
+    <p class="sf-summary-note">Prices may change. The store will confirm your order.</p>
+  </aside>
+</div>
+{% endif %}
+<dialog id="sf-confirm" class="sf-dialog" aria-labelledby="sf-confirm-title">
+  <form method="dialog" class="sf-dialog-card">
+    <div class="sf-dialog-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/></svg></div>
+    <h2 id="sf-confirm-title">Remove from your cart?</h2>
+    <p id="sf-confirm-text"></p>
+    <div class="sf-dialog-actions">
+      <button type="submit" value="cancel" class="sf-btn sf-btn-ghost-dark" id="sf-confirm-cancel">Keep it</button>
+      <button type="submit" value="yes" class="sf-btn sf-btn-danger" id="sf-confirm-yes">Yes, delete</button>
+    </div>
+  </form>
+</dialog>
+<script>
+(function () {
+  var KEY = "sf-cart-selected";
+  var checks = Array.prototype.slice.call(document.querySelectorAll(".sf-cart-check"));
+  var all = document.getElementById("sf-select-all");
+  var bulk = document.getElementById("bulk-form");
+  var count = document.getElementById("sf-selected-count");
+  var note = document.getElementById("sf-bulk-note");
+  var dlg = document.getElementById("sf-confirm");
+
+  // options and quantities save as soon as they change (no Update button)
+  document.querySelectorAll(".sf-cart-form").forEach(function (f) {
+    var timer = null;
+    function save() { clearTimeout(timer); f.submit(); }
+    var sel = f.querySelector(".sf-cart-option");
+    if (sel) { sel.addEventListener("change", save); }
+    var q = f.querySelector(".sf-cart-qty");
+    if (q) {
+      q.addEventListener("change", save);
+      q.addEventListener("input", function () { clearTimeout(timer); if (parseInt(q.value, 10) >= 1) { timer = setTimeout(save, 900); } });
+      q.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); save(); } });
+    }
+  });
+
+  // selection (kept across the page reloads that instant updates cause)
+  var saved = [];
+  try { saved = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch (e) {}
+  checks.forEach(function (c) { if (saved.indexOf(c.value) > -1) { c.checked = true; } });
+  function refresh() {
+    var on = checks.filter(function (c) { return c.checked; });
+    all.checked = on.length > 0 && on.length === checks.length;
+    all.indeterminate = on.length > 0 && on.length < checks.length;
+    bulk.hidden = on.length === 0;
+    count.textContent = on.length ? on.length + " selected" : "";
+    note.textContent = on.length ? on.length + (on.length === 1 ? " item selected" : " items selected") : "";
+    document.getElementById("sf-delete-count").textContent = on.length || "";
+    checks.forEach(function (c) { c.closest(".sf-cart-line").classList.toggle("is-picked", c.checked); });
+    try { sessionStorage.setItem(KEY, JSON.stringify(on.map(function (c) { return c.value; }))); } catch (e) {}
+  }
+  checks.forEach(function (c) { c.addEventListener("change", refresh); });
+  all.addEventListener("change", function () { checks.forEach(function (c) { c.checked = all.checked; }); refresh(); });
+  refresh();
+
+  // confirmation pop-up: nothing is deleted until the shopper says yes
+  function confirmThen(text, go) {
+    if (!dlg || !dlg.showModal) { if (window.confirm(text)) { go(); } return; }
+    document.getElementById("sf-confirm-text").textContent = text;
+    dlg.returnValue = "";
+    dlg.showModal();
+    dlg.addEventListener("close", function once() {
+      dlg.removeEventListener("close", once);
+      if (dlg.returnValue === "yes") { go(); }
+    });
+  }
+  document.querySelectorAll(".sf-trash").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      var form = btn.form;
+      confirmThen("Delete \u201c" + btn.dataset.name + "\u201d from your cart?", function () { form.requestSubmit(btn); });
+    });
+  });
+  bulk.addEventListener("submit", function (e) {
+    if (bulk.dataset.ok) { return; }
+    e.preventDefault();
+    var n = checks.filter(function (c) { return c.checked; }).length;
+    confirmThen(n === 1 ? "Delete the selected item from your cart?" : "Delete the " + n + " selected items from your cart?", function () {
+      bulk.dataset.ok = "1"; try { sessionStorage.removeItem(KEY); } catch (e) {} bulk.submit();
+    });
+  });
+})();
+</script>
+{% endblock %}

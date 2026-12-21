@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load shop_tags %}
+{% block title %}My orders{% endblock %}
+{% block content %}
+<h1 class="sf-page-title">My Orders</h1>
+
+<nav class="sf-otabs" aria-label="Order tabs">
+  <a class="sf-otab{% if tab == 'track' %} is-active{% endif %}" href="{% sfurl 'my_orders' %}"{% if tab == 'track' %} aria-current="page"{% endif %}>Track current orders</a>
+  {% if customer %}
+  <a class="sf-otab{% if tab == 'history' %} is-active{% endif %}" href="{% sfurl 'my_orders' %}?tab=history"{% if tab == 'history' %} aria-current="page"{% endif %}>Order history{% if history %} <span class="sf-otab-n">{{ history|length }}</span>{% endif %}</a>
+  {% else %}
+  <span class="sf-otab is-locked" aria-disabled="true" title="Log in to see your order history">Order history</span>
+  <span class="sf-otab-hint"><a href="{% sfurl 'customer_login' %}?next={{ request.get_full_path|urlencode }}">Log in</a> to see your order history</span>
+  {% endif %}
+</nav>
+
+<section class="sf-panel sf-opanel">
+{% if customer %}
+  {% if tab == 'history' %}
+    {% for o in history %}{% include "shop/_order_row.html" %}{% empty %}
+    <div class="sf-empty"><h2>No Past Orders Yet</h2><p>Completed and cancelled orders will show here.</p></div>
+    {% endfor %}
+  {% else %}
+    {% for o in current %}{% include "shop/_order_row.html" %}{% empty %}
+    <div class="sf-empty"><h2>No Current Orders</h2><p>Orders being prepared or on their way show here, updated live.</p>
+      <a class="sf-btn sf-btn-cta" href="{% sfurl 'shop' %}">Start Shopping</a></div>
+    {% endfor %}
+  {% endif %}
+{% else %}
+  <p class="text-muted mb-3">Enter your order number or the mobile number you used on the order. No account needed.</p>
+  <form method="post" action="{% sfurl 'my_orders' %}" novalidate class="sf-otrack">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="sf-hp" aria-hidden="true">{{ form.website }}</div>
+    <div class="sf-otrack-row">
+      {% include "shop/_order_field.html" with field=form.reference %}
+      {% include "shop/_order_field.html" with field=form.phone %}
+      <div class="sf-otrack-btn"><button class="sf-btn sf-btn-cta" type="submit">Track Order</button></div>
+    </div>
+  </form>
+  {% if matches %}
+  <h2 class="h6 mt-4 mb-2">{{ matches|length }} order{{ matches|length|pluralize }} found</h2>
+  {% for o in matches %}{% include "shop/_order_row.html" %}{% endfor %}
+  {% endif %}
+  {% if hidden_done %}<p class="small text-muted mt-3 mb-0">{{ hidden_done }} finished order{{ hidden_done|pluralize }} also match. <a href="{% sfurl 'customer_login' %}">Log in</a> to see your order history.</p>{% endif %}
+{% endif %}
+</section>
+{% endblock %}
