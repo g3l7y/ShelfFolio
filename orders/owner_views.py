@@ -88,7 +88,8 @@ def order_checklist(request, pk):
             changed = True
     if changed and order.confirm_state != Order.Confirm.NONE:
         order.reset_confirmation()  # the list changed after the shopper was asked
-    messages.success(request, "Checklist saved.")
+    if not request.GET.get("quiet"):
+        messages.success(request, "Checklist saved.")
     return redirect("owner:order_detail", pk=order.pk)
 
 

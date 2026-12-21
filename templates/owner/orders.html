@@ -15,10 +15,12 @@
 </form>
 {% if page.object_list %}
 <form method="get" action="{% url 'owner:orders_picking' %}" id="picking"></form>
-<div class="oo-bulk">
-  <button class="btn oo-gold" type="submit" form="picking">&#128424; Picking list for ticked orders</button>
-  <span class="small text-muted">Optional: tick several orders, then press this to print one combined list of everything to pick from your shelves. It does not change the orders.</span>
+<div class="oo-bulk" id="pickbar" hidden>
+  <span><strong id="pickcount">0</strong> selected</span>
+  <button class="btn oo-gold" type="submit" form="picking">&#128424; Print picking list</button>
+  <span class="small text-muted">One combined list of everything to pick from your shelves. It does not change the orders.</span>
 </div>
+<p class="small text-muted mb-2">Tick the boxes to choose several orders and print one combined picking list.</p>
 {% for o in page.object_list %}
 <article class="oo-card oo-row{% if not o.owner_seen %} is-new{% endif %}">
   <input class="form-check-input" type="checkbox" name="ids" value="{{ o.pk }}" id="pick{{ o.pk }}" form="picking" aria-label="Include order {{ o.reference }} in the picking list">
@@ -32,6 +34,15 @@
 </article>
 {% endfor %}
 {% if page.has_other_pages %}<nav class="small">{% if page.has_previous %}<a href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">&laquo; Newer</a>{% endif %} Page {{ page.number }} of {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Older &raquo;</a>{% endif %}</nav>{% endif %}
+<script>
+(function () {
+  var bar = document.getElementById("pickbar"), n = document.getElementById("pickcount");
+  var boxes = document.querySelectorAll('input[name="ids"]');
+  function sync() { var c = document.querySelectorAll('input[name="ids"]:checked').length; n.textContent = c; bar.hidden = c === 0; }
+  boxes.forEach(function (b) { b.addEventListener("change", sync); });
+  sync();
+})();
+</script>
 {% else %}<div class="oo-card oo-empty">No orders here yet.</div>{% endif %}
 </div>
 {% endblock %}

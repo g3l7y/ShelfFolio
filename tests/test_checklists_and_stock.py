@@ -160,7 +160,7 @@ def test_picking_list_only_includes_my_own_orders_and_needs_a_choice(owner_clien
 def test_orders_page_has_tick_boxes_and_picking_button(owner_client, client, shop):
     order = place(client, shop["ream"])
     html = owner_client.get(reverse("owner:orders")).content.decode()
-    assert f'name="ids" value="{order.pk}"' in html and "Picking list for ticked orders" in html
+    assert f'name="ids" value="{order.pk}"' in html and "Print picking list" in html
 
 
 # ---------------------------------------------------------------- stock on the Products page

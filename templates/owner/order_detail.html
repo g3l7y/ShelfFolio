@@ -23,7 +23,7 @@
     {% elif order.status == 'preparing' and order.confirm_state == 'requested' %}Waiting for the shopper to confirm.
     {% elif order.status == 'preparing' and order.confirm_state == 'accepted' and order.checklist_done %}The shopper confirmed. Pack the order, then press Set to Packed.
     {% elif order.status == 'preparing' and order.can_request_confirmation %}All items are ticked. Press Confirm below to ask the shopper.
-    {% elif order.status == 'preparing' %}Tick every item below, then press Save Checklist.
+    {% elif order.status == 'preparing' %}Tick every item below, it saves as you tick.
     {% elif order.status == 'packed' %}Packed. {% if order.is_pickup %}Press the button when it is ready for pickup.{% else %}Press the button when it leaves for delivery.{% endif %}
     {% elif order.status == 'on_delivery' or order.status == 'ready_for_pickup' %}Press the button once the shopper has the order.
     {% else %}This order is closed.{% endif %}
@@ -45,7 +45,7 @@
     <ul class="oo-lines">
       {% for i in order.active_items %}
       <li>
-        {% if order.status == 'preparing' %}<input class="form-check-input" type="checkbox" name="prepared" value="{{ i.pk }}" id="p{{ i.pk }}" {% if i.is_prepared %}checked{% endif %} aria-label="Prepared: {{ i.name }}">{% endif %}
+        {% if order.status == 'preparing' %}<input class="form-check-input" type="checkbox" name="prepared" value="{{ i.pk }}" id="p{{ i.pk }}" data-autosave {% if i.is_prepared %}checked{% endif %} aria-label="Prepared: {{ i.name }}">{% endif %}
         {% with pic=i.picture %}<img class="so-thumb" src="{% if pic %}{{ pic.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" width="56" height="56" loading="lazy">{% endwith %}
         <span class="oo-name"><label for="p{{ i.pk }}">{{ i.qty }} &times; {{ i.name }}</label>{% if i.detail %} <small class="text-muted">({{ i.detail }})</small>{% endif %}
           {% if i.added_by == 'owner' %} <span class="badge text-bg-info">Added by you</span>{% elif i.added_by == 'shopper' %} <span class="badge text-bg-warning">Added by shopper</span>{% endif %}
@@ -57,8 +57,18 @@
       {% if order.items_total is not None %}<li class="is-total"><span class="oo-name">Items total{% if not order.all_priced %} (priced items only){% endif %}</span><span>{{ order.items_total|peso }}</span></li>{% endif %}
       {% if not order.is_pickup %}<li><span class="oo-name">Delivery fee</span><span>{% if order.delivery_fee is None %}To be told{% elif order.delivery_fee %}{{ order.delivery_fee|peso }}{% else %}Free{% endif %}</span></li>{% endif %}
     </ul>
-    {% if order.status == 'preparing' %}<button class="btn btn-primary btn-lg w-100" type="submit">Save Checklist</button>
-    <p class="small text-muted mt-2 mb-0">Saves which items you have picked and set aside. The shopper sees them marked Prepared. Once every item is saved as ticked, you can ask the shopper to confirm.</p>{% endif %}
+    {% if order.status == 'preparing' %}<p class="small text-muted mb-0">Tick each item as you set it aside. It saves by itself, and the shopper sees it marked Prepared. Once every item is ticked, you can ask the shopper to confirm.</p>
+    <script>
+    document.querySelectorAll("input[data-autosave]").forEach(function (box) {
+      box.addEventListener("change", function () {
+        var form = box.form, data = new FormData(form);
+        box.disabled = true;
+        fetch(form.action + "?quiet=1", {method: "POST", body: data, credentials: "same-origin"})
+          .then(function () { location.reload(); })
+          .catch(function () { box.disabled = false; box.checked = !box.checked; alert("Could not save. Please try again."); });
+      });
+    });
+    </script>{% endif %}
     </form>
 
     {% if order.status == 'in_progress' or order.status == 'preparing' %}
@@ -80,7 +90,7 @@
       </form>
       {% elif order.confirm_state == 'requested' %}<p class="small mb-0">Waiting for the shopper to confirm.</p>
       {% elif order.confirm_state == 'accepted' %}<p class="small text-success mb-0">The shopper confirmed. You can set the order to Packed.</p>
-      {% else %}<p class="small text-muted mb-0">Save the checklist with every item ticked to enable the Confirm button.</p>{% endif %}
+      {% else %}<p class="small text-muted mb-0">Tick every item to enable the Confirm button.</p>{% endif %}
     </div>
     {% endif %}
   </div></section>
