@@ -104,3 +104,11 @@ def test_test_email_sends_when_connected(client, settings):
     with mock.patch("django.core.mail.send_mail", return_value=1) as sm:
         client.post(reverse("owner:test_email"))
     assert sm.called
+
+
+def test_facebook_app_links_that_are_not_a_profile_are_refused():
+    for typed in ("https://www.facebook.com/share/1AbCdEfGh2/?mibextid=x", "m.facebook.com/share/p/1AbC/",
+                  "https://www.facebook.com/groups/123456789"):
+        with pytest.raises(forms.ValidationError):
+            handles.clean_profile_link(typed)
+    assert handles.clean_facebook("https://facebook.com/p/Ana-Store-61550000000000/") == "61550000000000"

@@ -522,7 +522,7 @@ def customer_social(request, business):
     if form.is_valid():
         customer.messenger = form.cleaned_data["messenger"]
         customer.save(update_fields=["messenger"])
-        messages.success(request, "Thank you! Your Facebook @username was saved.")
+        messages.success(request, "Thank you! Your Facebook link was saved.")
     else:
         messages.error(request, " ".join(form.errors.get("messenger", ["Please check the link."])))
     return redirect(_home(request))

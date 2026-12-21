@@ -39,6 +39,11 @@ def _strip(value):
     return _URL.sub("", value), is_link
 
 
+# First parts of Facebook addresses that are not anybody's username.
+_NOT_PROFILES = {"share", "sharer", "sharer.php", "groups", "events", "watch", "reel", "stories",
+                 "story.php", "photo", "photo.php", "profile.php", "marketplace"}
+
+
 def clean_facebook(value, label="Facebook"):
     """'@name', 'name', 'facebook.com/name', 'm.me/name' and profile.php?id=123 -> 'name' (or '123')."""
     value, _ = _strip(value)
@@ -48,9 +53,10 @@ def clean_facebook(value, label="Facebook"):
     if m:
         return m.group(1)
     value = re.sub(r"^(people|pages?)/[^/]+/(\d+).*$", r"\2", value, flags=re.I)  # facebook.com/people/Name/1000...
+    value = re.sub(r"^p/[^/?]*?-(\d{5,})(?=$|[/?#]).*$", r"\1", value, flags=re.I)  # facebook.com/p/Name-1000...
     value = value.split("?")[0].split("#")[0].strip("/").lstrip("@")
     value = value.split("/")[0]
-    if not re.fullmatch(r"\d{5,}|[A-Za-z0-9.]{5,50}", value):
+    if value.lower() in _NOT_PROFILES or not re.fullmatch(r"\d{5,}|[A-Za-z0-9.]{5,50}", value):
         raise forms.ValidationError(
             f"Enter your {label} @username (at least 5 letters or numbers; dots allowed), "
             "or paste the link to your profile."
@@ -60,6 +66,12 @@ def clean_facebook(value, label="Facebook"):
 
 def clean_profile_link(value):
     """A shopper's Facebook / Messenger profile: a pasted link or a bare name -> the name or id kept."""
+    if _strip(value)[0].lower().startswith("share/"):
+        # "Copy link" in the Facebook app gives this; it does not say whose profile it is
+        raise forms.ValidationError(
+            "A Facebook share link cannot open a chat. Open your profile in a web browser and copy "
+            "the address (like facebook.com/your.name), or type just your username."
+        )
     try:
         return clean_facebook(value)
     except forms.ValidationError:

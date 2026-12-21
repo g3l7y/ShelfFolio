@@ -32,7 +32,7 @@ def send_welcome_email(request, business):
         "  1. Add your products (or import your price list).\n"
         "  2. Review how your storefront looks.\n"
         "  3. Publish it when you are ready.\n\n"
-        "Optionally, add your Facebook @username in Social & contact links so "
+        "Optionally, add your Facebook link under Account Details so "
         "shoppers get tap-to-chat buttons on your store.\n\n"
         f"Open your dashboard: {url}\n\n"
         "If you have any questions, simply reply to this email.\n\n"
@@ -49,7 +49,7 @@ def send_welcome_email(request, business):
         "<li>Add your products (or import your price list).</li>"
         "<li>Review how your storefront looks.</li>"
         "<li>Publish it when you are ready.</li></ol>"
-        "<p>Optionally, add your Facebook @username in Social &amp; contact links so "
+        "<p>Optionally, add your Facebook link under Account Details so "
         "shoppers get tap-to-chat buttons on your store.</p>"
         f'<p><a href="{_esc(url)}" style="background:#7a4b2a;color:#fff;padding:10px 18px;'
         'border-radius:6px;text-decoration:none;display:inline-block">Open your dashboard</a></p>'
