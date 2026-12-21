@@ -358,3 +358,12 @@ def test_business_cannot_take_a_reserved_link(db):
 
 def test_unknown_business_is_404(client):
     assert client.get("/shelffolio/nobody-here/").status_code == 404
+
+
+def test_builder_link_is_in_both_shelffolio_footers(client):
+    address = 'href="https://gettoknowgelly.vercel.app/"'
+    assert address in client.get("/").content.decode()
+    assert address in client.get("/owner/login/").content.decode()
+    client.force_login(make_business().owner)
+    owner_page = client.get("/owner/").content.decode()
+    assert address in owner_page and owner_page.index("Log Out") < owner_page.index(address)

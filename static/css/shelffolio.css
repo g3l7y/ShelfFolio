@@ -644,3 +644,10 @@ a.sf-feature:hover { transform: translateY(-6px); box-shadow: 0 2px 2px rgba(46,
 .sf-eyebrow { color: var(--sf-maroon); }
 .sf-hero .sf-eyebrow, .sf-cta .sf-eyebrow, .sf-footer .sf-eyebrow, .sf-sidebar .sf-eyebrow { color: var(--sf-gold-soft); }
 .sf-owner-or { color: #5f564c; }
+
+/* "Get to know the Builder" line: owner sidebar (under Log Out) and the ShelfFolio footer, both on navy */
+.sf-builder-line { margin: 0; font-size: .82rem; line-height: 1.5; color: #bfb396; }
+.sf-side-foot .sf-builder-line { text-align: center; margin-top: .4rem; }
+.sf-app a.sf-builder:not(.btn), .sf-platform a.sf-builder:not(.btn) { color: #e6cf9b; font-weight: 700; white-space: nowrap; }
+.sf-app a.sf-builder:not(.btn):hover, .sf-platform a.sf-builder:not(.btn):hover { color: #fff; }
+.sf-footer .sf-builder-line { font-size: inherit; }
