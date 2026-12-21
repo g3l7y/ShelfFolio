@@ -37,8 +37,7 @@ def shop(request):
         "business": business,
         "SHOP_NAME": business.name if business else settings.PLATFORM_NAME,
         "PLATFORM_NAME": settings.PLATFORM_NAME,
-        "SHOW_PIECE_PRICE": settings.SHOW_PIECE_PRICE and show_retail,
-        "OPEN_HOURS": settings.OPEN_HOURS if business and business.is_default else "",
+        "SHOW_PIECE_PRICE": show_retail,
         "theme_dark": theme.get("dark", False),
         "nav_categories": Category.objects.filter(business=business) if business else Category.objects.none(),
     }

@@ -6,7 +6,7 @@ from accounts import forgot_views as fv
 from accounts import settings_views as av
 from orders import owner_views as ov
 
-from . import product_views, stock_views, views
+from . import category_views, product_views, stock_views, views
 
 app_name = "owner"
 
@@ -25,6 +25,10 @@ urlpatterns = [
     path("products/<int:pk>/panel/variants/reviewed/", product_views.panel_reviewed, name="panel_reviewed"),
     path("variants/<int:pk>/panel/", product_views.panel_option, name="panel_option"),
     path("products/add/", views.product_add, name="product_add"),
+    path("categories/", category_views.category_list, name="categories"),
+    path("categories/<int:pk>/rename/", category_views.category_rename, name="category_rename"),
+    path("categories/<int:pk>/move/", category_views.category_move, name="category_move"),
+    path("categories/<int:pk>/delete/", category_views.category_delete, name="category_delete"),
     path("products/<int:pk>/edit/", views.product_edit, name="product_edit"),
     path("products/<int:pk>/remove/", views.product_remove, name="product_remove"),
     path("products/<int:pk>/restore/", views.product_restore, name="product_restore"),

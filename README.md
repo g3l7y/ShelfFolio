@@ -95,8 +95,6 @@ Restart the server after changing `.env`. It is only read at start-up.
 | `BEHIND_HTTPS_PROXY` | `True` when the host ends HTTPS for you (most platforms), so Django sees requests as HTTPS. |
 | `SHOP_NAME` | Name given to the original store when a brand-new database is created. After that, a business name is changed in the database, not here. |
 | `DEFAULT_BUSINESS_SLUG` | Link name of the original store (default `emel-james-store`). |
-| `SHOW_PIECE_PRICE` | `False` hides per-piece prices in the shop. |
-| `OPEN_HOURS` | Optional text for the footer, e.g. `8am-6pm`. |
 | `OWNER_USERNAME`, `OWNER_PASSWORD` | Used by `create_owner`. Password needs 12+ characters. |
 | `SECURE_COOKIES` | `True` only when served over HTTPS. |
 
@@ -112,6 +110,7 @@ from other websites. To show real photos, upload them in the owner area (Product
 - [Architecture diagram](docs/architecture.md)
 - [Database diagram (ERD)](docs/erd.md)
 - [Demo script](docs/demo_script.md)
+- [Keeping the data online (Supabase)](docs/hosted-data.md)
 
 ## Security notes
 

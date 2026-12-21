@@ -5,8 +5,8 @@
 <section class="sf-hero">
   <div class="sf-hero-copy">
     <span class="sf-eyebrow">Welcome to {{ SHOP_NAME }}</span>
-    <h1>{% if business.is_default %}Everything for School, Office and Home{% else %}Shop {{ SHOP_NAME }}{% endif %}</h1>
-    <p>{% if business.is_default %}School and office supplies, paper, art, tapes, household items and more, with clear prices for every variant.{% else %}Browse our products, variants and prices, then add what you need to your cart.{% endif %}</p>
+    <h1>{% if business.headline %}{{ business.headline }}{% else %}Shop {{ SHOP_NAME }}{% endif %}</h1>
+    <p>{% if business.intro %}{{ business.intro }}{% else %}Browse our products, variants and prices, then add what you need to your cart.{% endif %}</p>
     <div class="d-flex flex-wrap gap-2">
       <a class="sf-btn sf-btn-cta" href="{% sfurl 'shop' %}">Shop All Products</a>
       {% if categories %}<a class="sf-btn sf-btn-ghost" href="#categories">Browse Categories</a>{% endif %}

@@ -18,6 +18,7 @@
     <li><a href="{% url 'owner:notifications' %}" class="{% if url_name == 'notifications' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#128276;</span>Notifications{% if owner_notifications_unread %} <span class="badge text-bg-danger">{{ owner_notifications_unread }}</span>{% endif %}</a></li>
     <li class="sf-nav-title">Catalog</li>
     <li><a href="{% url 'owner:products' %}" class="{% if url_name == 'products' or url_name == 'product_add' or url_name == 'product_edit' %}active{% endif %}"{% if url_name == 'products' %} aria-current="page"{% endif %}><span class="sf-ico" aria-hidden="true">&#9776;</span>Products</a></li>
+    <li><a href="{% url 'owner:categories' %}" class="{% if url_name == 'categories' %}active{% endif %}"{% if url_name == 'categories' %} aria-current="page"{% endif %}><span class="sf-ico" aria-hidden="true">&#9636;</span>Categories</a></li>
     <li><a href="{% url 'owner:recent' %}" class="{% if url_name == 'recent' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#8635;</span>Recently Changed</a></li>
     <li><a href="{% url 'owner:removed' %}" class="{% if url_name == 'removed' %}active{% endif %}"><span class="sf-ico" aria-hidden="true">&#10005;</span>Removed</a></li>
     <li class="sf-nav-title">Needs Attention</li>

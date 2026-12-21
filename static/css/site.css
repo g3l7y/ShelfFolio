@@ -276,7 +276,7 @@ main { counter-reset: sfsec; }
 
 /* footer with a large ghost wordmark */
 .sf-store-footer { position: relative; overflow: hidden; background-image: linear-gradient(180deg, #23221a, #14130f) !important; padding: 2.6rem 0 !important; }
-.sf-store-footer::after { content: "EMEL JAMES"; position: absolute; right: 1rem; bottom: -1.6rem; font-family: var(--sf-display); font-weight: 900; font-size: 5.5rem; color: transparent; -webkit-text-stroke: 1px rgba(200, 162, 74, .22); pointer-events: none; white-space: nowrap; }
+.sf-store-footer::after { content: attr(data-mark); position: absolute; right: 1rem; bottom: -1.6rem; font-family: var(--sf-display); font-weight: 900; font-size: 5.5rem; color: transparent; -webkit-text-stroke: 1px rgba(200, 162, 74, .22); pointer-events: none; white-space: nowrap; }
 
 /* ---------- hero, take 3: plain, warm and hand-made (no grid, glow or ghost numbers) ---------- */
 .sf-store-hero {

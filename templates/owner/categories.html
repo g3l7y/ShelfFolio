@@ -1,0 +1,44 @@
+{% extends "owner/base.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Categories</h1>
+<p class="text-muted small">Shoppers see them in this order.</p>
+
+<form method="post" class="d-flex gap-2 mb-3" style="max-width:32rem">{% csrf_token %}
+  <label class="visually-hidden" for="new-category">New category name</label>
+  <input class="form-control" id="new-category" name="name" maxlength="120" placeholder="New category name" required>
+  <button class="btn btn-primary text-nowrap" type="submit">Add category</button>
+</form>
+
+<ul class="list-group">
+  {% for c in categories %}
+  <li class="list-group-item">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <form method="post" action="{% url 'owner:category_move' c.pk %}" class="d-flex gap-1">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-secondary" name="direction" value="up" type="submit" aria-label="Move {{ c.name }} up"{% if forloop.first %} disabled{% endif %}>&uarr;</button>
+        <button class="btn btn-sm btn-outline-secondary" name="direction" value="down" type="submit" aria-label="Move {{ c.name }} down"{% if forloop.last %} disabled{% endif %}>&darr;</button>
+      </form>
+      <form method="post" action="{% url 'owner:category_rename' c.pk %}" class="d-flex gap-2 flex-grow-1">{% csrf_token %}
+        <input class="form-control form-control-sm" name="name" value="{{ c.name }}" maxlength="120" aria-label="Name of {{ c.name }}" required>
+        <button class="btn btn-sm btn-outline-primary" type="submit">Rename</button>
+      </form>
+      <span class="small text-muted">{{ c.n_products }} product{{ c.n_products|pluralize }}{% if c.n_removed %} ({{ c.n_removed }} removed){% endif %}</span>
+    </div>
+    <details class="mt-1"><summary class="small text-danger">Delete</summary>
+      <form method="post" action="{% url 'owner:category_delete' c.pk %}" class="d-flex flex-wrap align-items-center gap-2 mt-2">{% csrf_token %}
+        {% if c.n_products %}
+          <label class="small" for="move-{{ c.pk }}">Move its products to</label>
+          <select class="form-select form-select-sm w-auto" id="move-{{ c.pk }}" name="move_to" required>
+            <option value="">Choose a category</option>
+            {% for other in categories %}{% if other.pk != c.pk %}<option value="{{ other.pk }}">{{ other.name }}</option>{% endif %}{% endfor %}
+          </select>
+        {% endif %}
+        <button class="btn btn-sm btn-danger" type="submit">Delete {{ c.name }}</button>
+      </form>
+    </details>
+  </li>
+  {% empty %}
+  <li class="list-group-item text-muted">No categories yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

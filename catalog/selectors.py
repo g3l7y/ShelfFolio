@@ -3,7 +3,6 @@
 import re
 from difflib import SequenceMatcher
 
-from django.conf import settings
 from django.db.models import Case, Count, F, Min, Q, When
 from django.db.models.functions import Coalesce, Least
 
@@ -37,7 +36,7 @@ def storefront_products(business=None):
     products = Product.objects.filter(is_active=True)
     if business is not None:
         products = products.filter(business=business)
-    piece_ok = Q(eff_show_piece=True) if settings.SHOW_PIECE_PRICE else Q(pk__in=[])
+    piece_ok = Q(eff_show_piece=True)
     pack_avail = _lowest("variants__pack_price", "eff_sell_pack", "eff_show_pack", AVAILABLE)
     pack_any = _lowest("variants__pack_price", "eff_sell_pack", "eff_show_pack", ACTIVE)
     piece_avail = Min(

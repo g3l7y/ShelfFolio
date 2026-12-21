@@ -26,7 +26,7 @@ Hosts have an "Environment variables" page. Enter these (see `.env.example`):
 | `OWNER_USERNAME`, `OWNER_PASSWORD` | Used once to create the owner account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google Cloud Console (step 3) |
 | `EMAIL_BACKEND` + `EMAIL_*` | Real email settings, or order emails only print to the log |
-| `SHOP_NAME`, `OPEN_HOURS`, `DEFAULT_FROM_EMAIL` | As in `.env.example` |
+| `SHOP_NAME`, `DEFAULT_FROM_EMAIL` | As in `.env.example` |
 
 ## 2. On the host
 1. Connect the host to your code (usually your GitHub repository). **Do not upload `.env`,
@@ -63,4 +63,5 @@ Hosts have an "Environment variables" page. Enter these (see `.env.example`):
 - Place a test order and see the email arrive.
 
 ## 5. Backups
+If you use the hosted database and picture storage, see [hosted-data.md](hosted-data.md) instead.
 The whole shop is `DATA_DIR/db.sqlite3` plus `DATA_DIR/media/`. Download a copy regularly.

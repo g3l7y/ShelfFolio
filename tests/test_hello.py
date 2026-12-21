@@ -1,4 +1,4 @@
-"""The shop name comes from the business record; the footer text from settings."""
+"""The shop name comes from the business record; so does the footer text."""
 
 from helpers import sf
 import pytest
@@ -15,8 +15,10 @@ def test_home_shows_shop_name(client):
     assert "<title>Home | Test Shop Name</title>" in html
 
 
-def test_footer_shows_open_hours(client, settings):
-    settings.OPEN_HOURS = "8am-6pm"
+def test_footer_shows_open_hours(client):
+    from catalog.models import Business
+
+    Business.objects.filter(pk=Business.default().pk).update(open_hours="8am-6pm")
     assert "Open 8am-6pm" in client.get(sf("home")).content.decode()
 
 

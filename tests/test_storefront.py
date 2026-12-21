@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from helpers import sf
 
-from catalog.models import Category, Product, Variant
+from catalog.models import Business, Category, Product, Variant
 from catalog.templatetags.shop_tags import peso
 
 pytestmark = pytest.mark.django_db
@@ -168,8 +168,8 @@ def test_detail_marks_out_of_stock_variant(client, shop):
     assert "Out of stock" in html
 
 
-def test_piece_price_hidden_when_setting_off(client, shop, settings):
-    settings.SHOW_PIECE_PRICE = False
+def test_piece_price_hidden_when_setting_off(client, shop):
+    Business.objects.update(show_retail_price=False)
     response = client.get(sf("product_detail", "bond-paper"))
     data = json.dumps(response.context["variant_data"], ensure_ascii=False)
     assert "₱2.10" not in data

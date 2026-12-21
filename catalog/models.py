@@ -48,6 +48,10 @@ class Business(models.Model):
     )
     business_type_other = models.CharField(max_length=100, blank=True)
     template = models.CharField(max_length=30, default="classic")
+    # Text the owner writes for the storefront. Blank = a general default.
+    headline = models.CharField(max_length=80, blank=True)
+    intro = models.CharField(max_length=200, blank=True)
+    open_hours = models.CharField(max_length=80, blank=True)
     # What shoppers see and what they may buy. "Pack/unit" is the pack price, "retail" the
     # per-piece price. Hiding a price does not stop the item being sold, and vice versa.
     show_pack_price = models.BooleanField(default=True)

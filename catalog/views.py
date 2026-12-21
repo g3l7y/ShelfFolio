@@ -204,7 +204,7 @@ def product_detail(request, business, slug):
             groups.append(g)
         g["all_out"] = g["all_out"] and v.is_out_of_stock
     show_pack = product.option("show_pack_price", business)
-    show_piece = settings.SHOW_PIECE_PRICE and product.option("show_retail_price", business)
+    show_piece = product.option("show_retail_price", business)
     return render(
         request,
         "shop/detail.html",

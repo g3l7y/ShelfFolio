@@ -22,9 +22,20 @@ class AccountDetailsForm(forms.ModelForm):
 
     class Meta:
         model = Business
-        fields = ["facebook_page"]
-        labels = {"facebook_page": "Facebook / Messenger profile link"}
+        fields = ["facebook_page", "headline", "intro", "open_hours", "business_type", "business_type_other"]
+        labels = {
+            "facebook_page": "Facebook / Messenger profile link",
+            "headline": "Home page headline",
+            "intro": "Home page introduction",
+            "open_hours": "Opening hours",
+            "business_type": "Business type",
+            "business_type_other": "If Others, please specify",
+        }
+        widgets = {"intro": forms.Textarea(attrs={"rows": 3})}
         help_texts = {
+            "headline": "The big line at the top of your store. Blank shows \"Shop\" and your business name.",
+            "intro": "One or two sentences under the headline.",
+            "open_hours": "Shown at the bottom of your store, for example 8am-6pm.",
             "facebook_page": "Paste your Facebook profile or page link. It powers both your Facebook and Messenger buttons.",
         }
 
@@ -35,12 +46,23 @@ class AccountDetailsForm(forms.ModelForm):
             field.required = False
             field.widget.attrs["class"] = "form-control"
         self.fields["facebook_page"].widget.attrs["placeholder"] = "https://www.facebook.com/your.page"
+        self.fields["business_type"].widget.attrs["class"] = "form-select"
         self.add_contact = not business.contact_number
         self.add_email = not business.email
         if not self.add_contact:
             del self.fields["contact_number"]
         if not self.add_email:
             del self.fields["email"]
+
+    def clean(self):
+        data = super().clean()
+        for name in ("headline", "intro", "open_hours", "business_type", "business_type_other"):
+            if self.add_prefix(name) not in self.data:
+                data[name] = getattr(self.instance, name)
+            elif name != "business_type":
+                data[name] = " ".join(data.get(name, "").split())
+        data["business_type"] = data.get("business_type") or self.instance.business_type
+        return data
 
     def clean_facebook_page(self):
         return clean_profile_link(self.cleaned_data["facebook_page"])

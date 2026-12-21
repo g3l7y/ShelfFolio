@@ -153,7 +153,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="sf-store-footer mt-5">
+  <footer class="sf-store-footer mt-5" data-mark="{{ SHOP_NAME|upper|truncatewords:2|cut:' …' }}">
     <div class="container sf-footer-grid">
       <div>
         <div class="sf-footer-title">{{ SHOP_NAME }}</div>
@@ -188,7 +188,7 @@
     <div class="sf-footer-bottom">
       <div class="container small d-flex flex-wrap justify-content-between gap-2">
         <span>&copy; {{ SHOP_NAME }}. Prices may change without notice.
-          {% if OPEN_HOURS %}Open {{ OPEN_HOURS }}.{% endif %}</span>
+          {% if business.open_hours %}Open {{ business.open_hours }}.{% endif %}</span>
         <span class="sf-footer-promo">Want a store website like this? Build yours the easiest way. <a href="{% url 'accounts:landing' %}" target="_blank" rel="noopener"><strong>Visit {{ PLATFORM_NAME }} &rarr;</strong></a></span>
       </div>
     </div>
