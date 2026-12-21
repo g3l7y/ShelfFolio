@@ -70,7 +70,8 @@ def blocked_message(business, settings_obj):
     """A friendly sentence for a shopper whose address the owner does not serve."""
     places = ", ".join(p.strip() for p in re.split(r"[\n;]", settings_obj.local_areas or "") if p.strip())
     return (f"Sorry, {business.name} can't deliver to that address. We only deliver to {places or 'our own area'}. "
-            "You can choose Pickup instead, or contact the owner to ask what can be arranged.")
+            + ("You can choose Pickup instead, or contact" if settings_obj.allow_pickup else "Please contact")
+            + " the owner to ask what can be arranged.")
 
 
 def quote_delivery(settings_obj, fulfilment, city):

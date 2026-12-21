@@ -1,8 +1,9 @@
 {% extends "owner/base.html" %}
-{% load shop_tags %}
+{% load static shop_tags %}
 {% block title %}Orders{% endblock %}
 {% block content %}
 <link href="{% static_v 'css/orders.css' %}" rel="stylesheet">
+<div class="oo-wrap">
 <h1 class="h4 mb-3">Orders</h1>
 <nav class="oo-tabs" aria-label="Order status">
   {% for value, label, n in tabs %}<a class="oo-tab{% if status == value %} is-active{% endif %}" href="?status={{ value }}"{% if status == value %} aria-current="page"{% endif %}>{{ label }}{% if n %} <b>{{ n }}</b>{% endif %}</a>{% endfor %}
@@ -13,30 +14,39 @@
   <button class="btn oo-navy" type="submit">Search</button>
 </form>
 {% if page.object_list %}
-<form method="get" action="{% url 'owner:orders_picking' %}">
+<form method="get" action="{% url 'owner:orders_picking' %}" id="picking"></form>
 <div class="oo-bulk">
-  <button class="btn oo-gold" type="submit">&#128424; Picking list for ticked orders</button>
-  <span class="small text-muted">Tick the orders you want on one list, then press the button. The same item is added up for you.</span>
+  <button class="btn oo-gold" type="submit" form="picking">&#128424; Picking list for ticked orders</button>
+  <span class="small text-muted">Tick orders to add up their items on one list.</span>
 </div>
 {% for o in page.object_list %}
-<article class="oo-card oo-row{% if not o.owner_seen %} is-new{% endif %}">
-  <input class="form-check-input" type="checkbox" name="ids" value="{{ o.pk }}" id="pick{{ o.pk }}" aria-label="Include order {{ o.reference }} in the picking list">
-  <div>
-    <a class="oo-ref" href="{% url 'owner:order_detail' o.pk %}">{{ o.reference }}</a>{% if not o.owner_seen %} <span class="badge text-bg-danger">New</span>{% endif %}
-    <span class="oo-sub">{{ o.created_at|date:"M j, g:i A" }} &middot; {{ o.get_fulfilment_display }}</span>
-  </div>
-  <div><strong>{{ o.name }}</strong><span class="oo-sub">{{ o.phone }}</span></div>
-  <div>
-    <span class="oo-pill is-{{ o.status }}">{{ o.get_status_display }}</span>{% if o.confirm_state == 'requested' %} <span class="oo-pill is-requested">Awaiting shopper</span>{% elif o.confirm_state == 'declined' %} <span class="oo-pill is-declined">Declined</span>{% elif o.confirm_state == 'accepted' and o.status == 'preparing' %} <span class="oo-pill is-accepted">Confirmed</span>{% endif %}
-    <span class="oo-sub">{{ o.active_items|length }} item{{ o.active_items|length|pluralize }}{% if o.grand_total is not None %} &middot; {{ o.grand_total|peso }}{% endif %}</span>
-  </div>
-  <div class="oo-actions">
-    <a class="btn btn-primary" href="{% url 'owner:order_detail' o.pk %}">Open Order</a>
-    <a class="btn oo-navy" href="{% url 'owner:order_print' o.pk %}">Checklist</a>
-  </div>
+<article class="oo-card{% if not o.owner_seen %} is-new{% endif %}">
+  <header class="oo-card-head">
+    <input class="form-check-input" type="checkbox" name="ids" value="{{ o.pk }}" id="pick{{ o.pk }}" form="picking" aria-label="Include order {{ o.reference }} in the picking list">
+    <div class="oo-who"><strong>{{ o.name }}</strong>{% if not o.owner_seen %} <span class="badge text-bg-danger">New</span>{% endif %}
+      <span class="oo-sub">Order <a class="oo-ref" href="{% url 'owner:order_detail' o.pk %}">{{ o.reference }}</a> &middot; {{ o.created_at|date:"M j, g:i A" }} &middot; {{ o.get_fulfilment_display }} &middot; {{ o.phone }}</span></div>
+    <div><span class="oo-pill is-{{ o.status }}">{{ o.get_status_display }}</span>{% if o.confirm_state == 'requested' %} <span class="oo-pill is-requested">Awaiting shopper</span>{% elif o.confirm_state == 'declined' %} <span class="oo-pill is-declined">Declined</span>{% elif o.confirm_state == 'accepted' and o.status == 'preparing' %} <span class="oo-pill is-accepted">Confirmed</span>{% endif %}</div>
+  </header>
+  <ul class="so-items">
+    {% for i in o.active_items|slice:":3" %}{% include "shop/_order_item.html" %}{% endfor %}
+  </ul>
+  {% if o.active_items|length > 3 %}<p class="so-more">+ {{ o.active_items|length|add:"-3" }} more</p>{% endif %}
+  <footer class="oo-card-foot">
+    <div>{{ o.active_items|length }} item{{ o.active_items|length|pluralize }}{% if o.grand_total is not None %} &middot; Total <strong class="oo-total">{{ o.grand_total|peso }}</strong>{% endif %}</div>
+    <div class="oo-actions">
+      <a class="btn oo-navy" href="{% url 'owner:order_print' o.pk %}">Checklist</a>
+      {% if o.next_step %}
+        <a class="btn oo-gold" href="{% url 'owner:order_detail' o.pk %}">Details</a>
+        <form method="post" action="{% url 'owner:order_status' o.pk %}">{% csrf_token %}<input type="hidden" name="status" value="{{ o.next_step.0 }}">
+          <button class="btn btn-primary" type="submit">{% if o.next_step.0 == 'preparing' %}Start Preparing{% else %}Set to {{ o.next_step.1 }}{% endif %}</button></form>
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'owner:order_detail' o.pk %}">{% if o.status == 'preparing' %}Continue Preparing{% else %}Open Order{% endif %}</a>
+      {% endif %}
+    </div>
+  </footer>
 </article>
 {% endfor %}
-</form>
 {% if page.has_other_pages %}<nav class="small">{% if page.has_previous %}<a href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">&laquo; Newer</a>{% endif %} Page {{ page.number }} of {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Older &raquo;</a>{% endif %}</nav>{% endif %}
-{% else %}<p class="text-muted">No orders here yet.</p>{% endif %}
+{% else %}<div class="oo-card oo-empty">No orders here yet.</div>{% endif %}
+</div>
 {% endblock %}

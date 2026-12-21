@@ -1,0 +1,10 @@
+{% load static shop_tags %}<li class="so-item">
+  {% with pic=i.picture %}<img class="so-thumb{% if not pic %} is-empty{% endif %}" src="{% if pic %}{{ pic.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" width="68" height="68" loading="lazy">{% endwith %}
+  <div class="so-item-text">
+    <strong>{{ i.name }}</strong>
+    {% if i.detail %}<small>{{ i.detail }}</small>{% endif %}
+    <small>&times; {{ i.qty }}</small>
+    {% if i.added_by == 'owner' %}<span class="sf-chip">Added by the store</span>{% elif i.added_by == 'shopper' %}<span class="sf-chip">You added</span>{% endif %}
+  </div>
+  <span class="so-price">{% if i.shown_total is not None %}{{ i.shown_total|peso }}{% endif %}</span>
+</li>

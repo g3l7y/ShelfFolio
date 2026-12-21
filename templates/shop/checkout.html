@@ -1,95 +1,125 @@
 {% extends "base.html" %}
-{% load shop_tags %}
+{% load static shop_tags %}
 {% block title %}Check out{% endblock %}
 {% block content %}
+<link href="{% static_v 'css/orders.css' %}" rel="stylesheet">
+<div class="so-wrap">
 <ol class="sf-steps" aria-label="Checkout steps">
   <li>1. Cart</li><li class="is-current">2. Check out</li>
 </ol>
 <h1 class="sf-page-title">Check Out</h1>
-{% if customer %}<p class="text-muted">Your details are filled in from your account. You can change them for this order. Update your saved details in <a href="{% sfurl 'customer_account' %}">My Account</a>.</p>{% else %}<p class="text-muted">No account needed. You get an order number and a private link to follow your order. <a href="{% sfurl 'customer_signup' %}?next={{ request.get_full_path|urlencode }}">Create an account</a> to save your details for next time.</p>{% endif %}
+{% if not customer %}<p class="so-meta">No account needed. You get an order number and a private link to follow your order. <a href="{% sfurl 'customer_signup' %}?next={{ request.get_full_path|urlencode }}">Create an account</a> to save your details for next time.</p>{% endif %}
 <form method="post" novalidate>{% csrf_token %}
-<div class="sf-cart-layout">
-  <div>
-    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
-    <div class="sf-hp" aria-hidden="true">{{ form.website }}</div>
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="sf-hp" aria-hidden="true">{{ form.website }}</div>
 
-    <section class="sf-panel mb-3">
-      <h2>Your Details</h2>
-      {% include "shop/_order_field.html" with field=form.name %}
-      {% include "shop/_order_field.html" with field=form.phone hint="The store may call or text you about your order." %}
-      {% include "shop/_order_field.html" with field=form.email %}
-      <details {% if form.messenger.value or form.messenger.errors %}open{% endif %}>
-        <summary class="mb-2">Facebook (optional)</summary>
-        {% include "shop/_order_field.html" with field=form.messenger %}
-      </details>
-    </section>
+  {% if order_settings.allow_pickup and order_settings.allow_delivery %}
+  <section class="so-card">
+    <h2>How would you like to get it?</h2>
+    <div class="so-choices so-pad">
+      {% for radio in form.fulfilment %}<label class="so-choice" for="{{ radio.id_for_label }}">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>{% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <div hidden>{% for radio in form.fulfilment %}<input type="radio" name="fulfilment" value="{{ radio.data.value }}" checked>{% endfor %}</div>
+  {% endif %}
 
-    <section class="sf-panel mb-3">
-      <h2>Pickup or Delivery</h2>
-      <div class="mb-2">
-        {% for radio in form.fulfilment %}
-        <div class="form-check"><label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label></div>
-        {% endfor %}
-      </div>
-      <div id="pickup-info" class="alert alert-info py-2 small" style="display:none">
+  <section class="so-card so-address">
+    <div class="so-card-head">
+      <h2 id="where-title">{% if order_settings.allow_delivery %}Delivery Address{% else %}Your Contact Details{% endif %}</h2>
+      {% if details_ready %}<button type="button" class="sf-btn so-olive sf-btn-sm" id="change-details" aria-expanded="false" aria-controls="details">Change</button>{% endif %}
+    </div>
+    <div class="so-pad">
+      {% if details_ready %}
+      <p class="mb-1"><strong>{{ form.name.value }}</strong> &middot; {{ form.phone.value }}{% if form.email.value %} &middot; {{ form.email.value }}{% endif %}</p>
+      {% if order_settings.allow_delivery %}<p class="mb-0">{{ form.street.value }}{% if form.barangay.value %}, {{ form.barangay.value }}{% endif %}, {{ form.city.value }}, {{ form.province.value }}</p>{% endif %}
+      <p class="so-meta mb-0">From your account. Change it here for this order only, or in <a href="{% sfurl 'customer_account' %}">My Account</a> to save it.</p>
+      {% endif %}
+      {% if not order_settings.allow_delivery or order_settings.allow_pickup %}
+      <div id="pickup-info" class="alert alert-info py-2 small mt-2" style="display:none">
         <strong>Where to collect your order</strong><br>
         {% if order_settings.pickup_address %}{{ order_settings.pickup_address }}{% else %}The store will tell you where to pick it up.{% endif %}
         {% if order_settings.pickup_hours %}<br>Hours: {{ order_settings.pickup_hours }}{% endif %}
         {% if order_settings.pickup_notes %}<br>{{ order_settings.pickup_notes }}{% endif %}
       </div>
-      <div id="delivery-fields">
-        {% include "shop/_order_field.html" with field=form.street %}
-        <div class="row">{% include "shop/_address_dropdowns.html" with form=form field_template="shop/_order_field.html" %}</div>
+      {% endif %}
+      <div id="details" class="mt-2"{% if details_ready %} hidden{% endif %}>
+        {% include "shop/_order_field.html" with field=form.name %}
+        {% include "shop/_order_field.html" with field=form.phone %}
+        {% include "shop/_order_field.html" with field=form.email %}
+        <div id="delivery-fields">
+          {% include "shop/_order_field.html" with field=form.street %}
+          <div class="row">{% include "shop/_address_dropdowns.html" with form=form field_template="shop/_order_field.html" %}</div>
+        </div>
+        {% include "shop/_order_field.html" with field=form.messenger %}
       </div>
       <div class="sf-delivery-quote" id="quote" aria-live="polite"></div>
-      {% if form.blocked %}<p class="mt-2"><a class="sf-btn" href="{% sfurl 'contact' %}">Contact the owner</a> <span class="small text-muted">or switch to Pickup above.</span></p>{% endif %}
       <div id="blocked-help" class="alert alert-warning mt-2" style="display:none" role="alert">
-        Sorry, we can't deliver to that address. You can choose <strong>Pickup</strong> instead, or <a href="{% sfurl 'contact' %}">contact the owner</a> to ask what can be arranged.</div>
-    </section>
+        Sorry, we can't deliver to that address. {% if order_settings.allow_pickup %}You can choose <strong>Pickup</strong> instead, or <a href="{% sfurl 'contact' %}">contact the owner</a>{% else %}Please <a href="{% sfurl 'contact' %}">contact the owner</a>{% endif %} to ask what can be arranged.</div>
+      {% if form.blocked %}<p class="mt-2"><a class="sf-btn sf-btn-dark" href="{% sfurl 'contact' %}">Contact the owner</a></p>{% endif %}
+    </div>
+  </section>
 
-    <section class="sf-panel mb-3" id="payment-panel">
-      <h2>How You Pay</h2>
-      <div id="pay-options">
-        {% for radio in form.payment %}
-        <div class="form-check" data-pay="{{ radio.data.value }}"><label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label></div>
-        {% endfor %}
-      </div>
-      {% for e in form.payment.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-      <p class="small text-muted mb-0" id="pay-note"></p>
-    </section>
-
-    <section class="sf-panel mb-3">
-      <h2>Notes for the Store</h2>
-      {% include "shop/_order_field.html" with field=form.notes hint="Ask a question, request an item that is out of stock or not in our list, or share any concern. You can add more later." %}
-    </section>
-
-    <section class="sf-panel mb-3">
-      <h2>How Should We Tell You About Your Order?</h2>
-      <ul class="sf-notify-list">
-        {% for c in form.notify_via %}<li class="form-check"><label class="form-check-label" for="{{ c.id_for_label }}">{{ c.tag }} {{ c.choice_label }}</label></li>{% endfor %}
-      </ul>
-      <p class="small text-muted mb-0">Pick any, or none. Your private order link always works, and {% if customer %}your notifications bell shows updates too{% else %}logged-in shoppers also get updates in their notifications bell{% endif %}.
-        Texts are sent only if the store has connected them; otherwise the store will reach you by hand (you can also message the store from your order page).</p>
-    </section>
-    <a class="sf-back-link" href="{% sfurl 'cart' %}">&lsaquo; Back to cart</a>
-  </div>
-  <aside class="sf-summary" aria-label="Order summary">
-    <h2>Order Summary</h2>
-    <ul class="sf-summary-items">
+  <section class="so-card">
+    <h2>Your Items</h2>
+    <ul class="so-items">
       {% for l in lines %}
-      <li>
-        <span>{{ l.qty }} &times; {{ l.variant.product.name }} <span class="text-muted small">({{ l.variant.label }}, {{ l.mode_label|lower }})</span></span>
-        <span>{% if l.total is not None %}{{ l.total|peso }}{% endif %}</span>
+      <li class="so-item">
+        {% with v=l.variant p=l.variant.product %}
+        <img class="so-thumb" src="{% if v.image %}{{ v.image.url }}{% elif p.thumbnail %}{{ p.thumbnail.url }}{% elif p.image %}{{ p.image.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" width="68" height="68">
+        <div class="so-item-text"><strong>{{ p.name }}</strong><small>{{ v.label }}, {{ l.mode_label|lower }}</small><small>&times; {{ l.qty }}</small></div>
+        {% endwith %}
+        <span class="so-price">{% if l.total is not None %}{{ l.total|peso }}{% endif %}</span>
       </li>
       {% endfor %}
     </ul>
-    {% if total is not None %}<div class="sf-summary-row sf-summary-total"><span>Items</span><span>{{ total|peso }}</span></div>{% endif %}
-    <p class="small text-muted" id="summary-delivery"></p>
-    <button class="sf-btn sf-btn-cta w-100" type="submit" id="place-order">Place Order</button>
-    <p class="sf-summary-note">The store will confirm your order. Prices may change.</p>
-  </aside>
-</div>
+    <details class="so-pad"{% if form.notes.value or form.notes.errors %} open{% endif %}><summary class="sf-btn so-olive sf-btn-sm">+ Add a note for the store</summary>
+      <div class="mt-3">{% include "shop/_order_field.html" with field=form.notes hint="A question, or an item that is out of stock or not in the list." %}</div>
+    </details>
+  </section>
+
+  <section class="so-card" id="payment-panel">
+    <h2>Payment</h2>
+    <div class="so-pad">
+      <div id="pay-options" class="so-choices">
+        {% for radio in form.payment %}<label class="so-choice" data-pay="{{ radio.data.value }}" for="{{ radio.id_for_label }}">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>{% endfor %}
+      </div>
+      {% for e in form.payment.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      <p class="so-meta mb-0" id="pay-note"></p>
+    </div>
+  </section>
+
+  <section class="so-card">
+    <h2>Order Updates</h2>
+    <div class="so-pad">
+      {% if customer %}
+      <p class="mb-0">{% if saved_via %}We'll tell you by <strong>{{ saved_via|join:" and " }}</strong>{% else %}We'll show updates in your notifications bell{% endif %}, as set in your <a href="{% sfurl 'customer_preferences' %}">Preferences</a>.</p>
+      {% for e in form.email.errors %}<div class="sf-field-error">{{ e }}</div>{% endfor %}
+      {% else %}
+      <ul class="sf-notify-list">
+        {% for c in form.notify_via %}<li class="form-check"><label class="form-check-label" for="{{ c.id_for_label }}">{{ c.tag }} {{ c.choice_label }}</label></li>{% endfor %}
+      </ul>
+      <p class="so-meta mb-0">Your private order link always works.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="so-card so-pay" aria-label="Order summary">
+    <h2>Order Summary</h2>
+    <dl class="so-sums">
+      {% if total is not None %}<dt>Items</dt><dd>{{ total|peso }}</dd>
+      <dt>Delivery fee</dt><dd id="sum-fee"></dd>
+      <dt class="is-grand">Total</dt><dd class="is-grand" id="sum-total" data-items="{{ total|stringformat:'s' }}">{{ total|peso }}</dd>{% endif %}
+    </dl>
+    <p id="summary-delivery" hidden></p>
+    <div class="so-place">
+      <a class="sf-btn so-olive" href="{% sfurl 'cart' %}">&lsaquo; Back to cart</a>
+      <button class="sf-btn sf-btn-cta so-big" type="submit" id="place-order">Place Order</button>
+    </div>
+    <p class="so-meta so-pad">The store will confirm your order. Prices may change.</p>
+  </section>
 </form>
+</div>
 <script src="{% static_v 'js/address-picker.js' %}"></script>
 {{ delivery_config|json_script:"delivery-config" }}
 <script>
@@ -106,8 +136,9 @@
   function update() {
     var checked = document.querySelector('input[name="fulfilment"]:checked');
     var mode = checked ? checked.value : "pickup", text = "";
+    var title = document.getElementById("where-title"); if (title) title.textContent = mode === "delivery" ? "Delivery Address" : "Your Contact Details";
     box.style.display = mode === "delivery" ? "" : "none";
-    document.getElementById("pickup-info").style.display = mode === "pickup" ? "" : "none";
+    var pi = document.getElementById("pickup-info"); if (pi) pi.style.display = mode === "pickup" ? "" : "none";
     if (mode === "pickup") {
       text = "Pickup is free. Ready in: " + cfg.pickup_estimate + ".";
     } else if (!city.value.trim()) {
@@ -141,13 +172,29 @@
     if (!picked && firstOk) firstOk.checked = true;
     document.getElementById("pay-note").textContent = note;
     document.getElementById("blocked-help").style.display = blocked ? "" : "none";
+    var det = document.getElementById("details"); if (blocked && det) det.hidden = false;
     document.getElementById("place-order").disabled = blocked;
     if (blocked) { text = ""; }
     quote.textContent = text; sum.textContent = text;
+    var only = 0;
+    rows.forEach(function (row) { if (row.style.display !== "none") only++; });
+    document.getElementById("pay-options").classList.toggle("is-single", only === 1);
+    // delivery fee and total in the summary
+    var fee = 0;
+    if (mode === "delivery") fee = !city.value.trim() ? null : cfg.local.indexOf(norm(city.value)) >= 0 ? Number(cfg.local_fee) : cfg.outside_fee === null ? null : Number(cfg.outside_fee);
+    var feeEl = document.getElementById("sum-fee"), totalEl = document.getElementById("sum-total");
+    if (feeEl) feeEl.textContent = fee === null ? "To be confirmed" : fee ? peso(fee) : "Free";
+    if (totalEl) totalEl.textContent = peso(Number(totalEl.getAttribute("data-items")) + (fee || 0)) + (fee === null ? " + delivery fee" : "");
   }
   cfg.local_label = "{{ order_settings.local_areas|escapejs }}".split(/[\n;]/)[0];
   document.querySelectorAll('input[name="fulfilment"]').forEach(function (r) { r.addEventListener("change", update); });
   city.addEventListener("input", update); province.addEventListener("input", update); update();
+  var change = document.getElementById("change-details");
+  if (change) change.addEventListener("click", function () {
+    var det = document.getElementById("details"); det.hidden = !det.hidden;
+    change.textContent = det.hidden ? "Change" : "Done";
+    change.setAttribute("aria-expanded", String(!det.hidden));
+  });
 })();
 </script>
 {% endblock %}

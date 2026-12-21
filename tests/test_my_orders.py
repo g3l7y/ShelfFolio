@@ -185,3 +185,25 @@ def test_guest_and_account_holder_can_cancel(client, item, has_account):
     assert order.status == Order.Status.CANCELLED
     assert done.redirect_chain[-1][0] == sf("order_detail", order.token)
     assert "Your order was cancelled." in done.content.decode() and "Cancel this order" not in done.content.decode()
+
+
+def test_checkout_offers_no_pickup_choice_when_the_store_has_it_off(client, item):
+    from orders.models import OrderSettings
+
+    s = OrderSettings.for_business(Business.default())
+    s.allow_pickup = False
+    s.save()
+    client.post(sf("cart_add"), {"variant": item.pk, "mode": "pack", "qty": 1})
+    page = client.get(sf("checkout")).content.decode()
+    assert "How would you like to get it?" not in page and 'value="pickup"' not in page
+    assert 'name="fulfilment" value="delivery" checked' in page
+
+
+def test_checkout_uses_saved_preferences_instead_of_asking(client, item):
+    shopper = login(client)
+    shopper.pref_order_email = False
+    shopper.save()
+    client.post(sf("cart_add"), {"variant": item.pk, "mode": "pack", "qty": 1})
+    assert 'name="notify_via"' not in client.get(sf("checkout")).content.decode()
+    order = order_as(client, item, email="mia@example.com", notify_via=["email"])
+    assert order.notify_via == ""  # their Preferences say no email, whatever the form sends

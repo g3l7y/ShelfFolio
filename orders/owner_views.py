@@ -17,7 +17,7 @@ from .models import ContactMessage, Order, OrderItem, OrderNote, OrderSettings, 
 
 def _order(request, pk):
     return get_object_or_404(
-        Order.objects.prefetch_related("items", "notes", "history", "outbound"), pk=pk, business=request.business
+        Order.objects.prefetch_related("items__product", "items__variant", "notes", "history", "outbound"), pk=pk, business=request.business
     )
 
 
@@ -25,7 +25,7 @@ def _order(request, pk):
 def order_list(request):
     status = request.GET.get("status", "open")
     q = (request.GET.get("q") or "").strip()
-    qs = Order.objects.filter(business=request.business).prefetch_related("items")
+    qs = Order.objects.filter(business=request.business).prefetch_related("items__product", "items__variant")
     if status == "open":
         qs = qs.exclude(status__in=[Order.Status.DELIVERED, Order.Status.CANCELLED])
     elif status in Order.Status.values:
@@ -36,6 +36,8 @@ def order_list(request):
     counts = dict(Order.objects.filter(business=request.business).values_list("status").annotate(n=Count("pk")).order_by())
     counts["open"] = sum(n for s, n in counts.items() if s not in Order.FINAL)
     tabs = [(v, label, counts.get(v, 0)) for v, label in [("open", "Open")] + list(Order.Status.choices)]
+    for order in page.object_list:  # the one button that moves this order forward, if it is free to move
+        order.next_step = next(((v, label) for v, label, ok, _w in order.next_statuses() if ok and v != Order.Status.CANCELLED), None)
     return render(request, "owner/orders.html", {"page": page, "status": status, "q": q, "tabs": tabs})
 
 
@@ -48,6 +50,7 @@ def order_detail(request, pk):
     return render(request, "owner/order_detail.html", {
         "order": order, "item_form": OwnerItemForm(), "links": services.contact_links(order),
         "options": order.next_statuses(),
+        "next_step": next(((v, label) for v, label, ok, _w in order.next_statuses() if ok and v != Order.Status.CANCELLED), None),
     })
 
 

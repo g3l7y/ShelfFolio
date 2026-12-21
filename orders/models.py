@@ -306,6 +306,31 @@ class Order(models.Model):
                 for i, st in enumerate(steps)]
 
     @property
+    def steps(self):
+        """The progress steps with the time each one was reached, for the order pages."""
+        reached = {h.new_status: h.created_at for h in self.history.all()}
+        S = self.Status
+        last = S.READY_FOR_PICKUP if self.is_pickup else S.ON_DELIVERY
+        keys = [S.IN_PROGRESS, S.PREPARING, S.PACKED, last, S.DELIVERED]
+        return [{"label": label, "state": state, "key": key.value, "at": reached.get(key.value)}
+                for key, (label, state) in zip(keys, self.progress)]
+
+    @property
+    def headline(self):
+        """One friendly sentence telling the shopper where the order is."""
+        if self.status == self.Status.PREPARING and self.confirm_state == self.Confirm.REQUESTED:
+            return "Please check your items and confirm"
+        return {
+            self.Status.IN_PROGRESS: "Order placed. Waiting for the store to prepare it",
+            self.Status.PREPARING: "The store is preparing your order",
+            self.Status.PACKED: "Your order is packed",
+            self.Status.ON_DELIVERY: "Your order is on its way",
+            self.Status.READY_FOR_PICKUP: "Your order is ready for pickup",
+            self.Status.DELIVERED: "You picked up this order" if self.is_pickup else "Your order was delivered",
+            self.Status.CANCELLED: "This order was cancelled",
+        }.get(self.status, self.status_label)
+
+    @property
     def status_label(self):
         if self.status == self.Status.DELIVERED and self.is_pickup:
             return "Picked Up"
@@ -360,6 +385,16 @@ class OrderItem(models.Model):
     @property
     def shown_total(self):
         return self.line_total if self.price_shown else None
+
+    @property
+    def picture(self):
+        """The variant's or product's picture for this line, or None."""
+        product = self.product
+        if self.variant and self.variant.image:
+            return self.variant.image
+        if product:
+            return product.thumbnail or product.image or None
+        return None
 
     @property
     def in_catalog(self):

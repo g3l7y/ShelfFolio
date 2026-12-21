@@ -1,5 +1,7 @@
 {% if o.progress %}
-<ol class="sf-oprog ost" aria-label="Order progress">
-  {% for label, state in o.progress %}<li class="is-{{ state }}"{% if state == 'current' %} aria-current="step"{% endif %}><span>{{ label }}</span></li>{% endfor %}
+<ol class="sf-oprog ost{% if mini %} is-mini{% endif %}" aria-label="Order progress">
+  {% for s in o.steps %}<li class="is-{{ s.state }} k-{{ s.key }}"{% if s.state == 'current' %} aria-current="step"{% endif %}>
+    <i class="ost-dot" aria-hidden="true">{% include "shop/_step_icon.html" with key=s.key %}</i>
+    <span>{{ s.label }}</span>{% if not mini and s.at and s.state != "todo" %}<time>{{ s.at|date:"M j, g:i A" }}</time>{% endif %}</li>{% endfor %}
 </ol>
 {% endif %}

@@ -16,10 +16,11 @@ from catalog.models import Product, Variant
 from catalog.templatetags.shop_tags import sf_reverse
 from catalog.views import storefront
 
-from . import notify, printdocs, ratelimit, services
+from . import channels, notify, printdocs, ratelimit, services
 from .meta_webhook import order_link_ref
 from .forms import CheckoutForm, ContactForm, DeclineForm, ShopperAddForm, TrackForm
 from .models import ContactMessage, Order, OrderItem, OrderNote, OrderSettings
+from .notify import SHOPPER_CHANNELS
 
 SESSION_KEY = "my_orders"
 TOO_MANY = "You are doing that too often. Please wait a few minutes and try again."
@@ -42,10 +43,18 @@ def _protect(response, referrer="no-referrer"):
 
 
 def _get_order(business, token):
-    return get_object_or_404(Order.objects.prefetch_related("items", "notes", "history"), business=business, token=token)
+    return get_object_or_404(Order.objects.prefetch_related("items__product", "items__variant", "notes", "history"), business=business, token=token)
 
 
 # ---------------------------------------------------------------- checkout
+
+
+def _preferred_updates(customer):
+    """How a logged-in shopper asked to be told about orders (only the ways that can work)."""
+    via = ["email"] if customer.pref_order_email else []
+    if customer.pref_order_messenger and channels.meta_configured():
+        via.append("messenger")
+    return via
 
 
 @storefront
@@ -66,8 +75,13 @@ def checkout(request, business):
         initial.update(name=customer.full_name, phone=customer.phone, email=customer.email,
                        messenger=facebook_url(customer.messenger) if customer.messenger else "", street=customer.street,
                        barangay=customer.barangay, city=customer.city, province=customer.province)
+    saved_via = _preferred_updates(customer) if customer else []
     if request.method == "POST":
-        form = CheckoutForm(request.POST, settings_obj=s)
+        data = request.POST
+        if customer:
+            data = request.POST.copy()
+            data.setlist("notify_via", saved_via if data.get("email") else [v for v in saved_via if v != "email"])
+        form = CheckoutForm(data, settings_obj=s)
         if ratelimit.too_many(request, "order", 8, 3600):
             form.add_error(None, TOO_MANY)
         elif form.is_valid():
@@ -82,6 +96,10 @@ def checkout(request, business):
     return render(request, "shop/checkout.html", {
         "lines": lines, "total": cart.totals(lines), "form": form, "order_settings": s,
         "delivery_config": services.delivery_config(s),
+        "saved_via": [dict(SHOPPER_CHANNELS)[v] for v in saved_via],
+        # A shopper whose account already has everything just sees a summary, with a Change button.
+        "details_ready": bool(customer) and not form.errors and all(
+            form[n].value() for n in ("name", "phone") + (("street", "city", "province") if s.allow_delivery else ())),
     })
 
 
@@ -128,7 +146,7 @@ def contact(request, business):
 
 
 def _with_items(qs):
-    return qs.prefetch_related("items")
+    return qs.prefetch_related("items__product", "items__variant", "history")
 
 
 def _my_orders(request, business):
@@ -150,7 +168,7 @@ def my_orders(request, business, default_tab="track"):
     """
     customer = request.customer
     tab = request.GET.get("tab", default_tab)
-    if tab != "history" or not customer:
+    if tab not in ("history", "preparing", "receive") or not customer:
         tab = "track"
     form = matches = hidden_done = None
     current = history = []
@@ -178,7 +196,11 @@ def my_orders(request, business, default_tab="track"):
                 matches = found
                 if not found and not hidden_done:
                     form.add_error(None, "We could not find an order with those details.")
+    preparing = [o for o in current if o.status in (Order.Status.IN_PROGRESS, Order.Status.PREPARING)]
+    receive = [o for o in current if o not in preparing]
+    shown = {"track": current, "preparing": preparing, "receive": receive, "history": history}[tab]
     return _protect(render(request, "shop/my_orders.html", {
+        "shown": shown, "preparing": preparing, "receive": receive,
         "tab": tab, "form": form, "matches": matches, "hidden_done": hidden_done,
         "current": current, "history": history,
     }), referrer="same-origin")
