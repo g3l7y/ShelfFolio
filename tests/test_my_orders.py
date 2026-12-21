@@ -65,7 +65,7 @@ def test_guest_tracks_by_number_or_phone_and_sees_status(client, item):
     fresh = client.__class__()
     for data in ({"reference": order.reference}, {"phone": "+63 917 123 4567"}):
         html = fresh.post(sf("my_orders"), data).content.decode()
-        assert order.reference in html and "Preparing" in html and "sf-oprog" in html
+        assert order.reference in html and "Preparing" in html and order.token in html
     assert "could not find" in fresh.post(sf("my_orders"), {"reference": "ZZZZ-ZZZZ"}).content.decode()
 
 
@@ -207,3 +207,21 @@ def test_checkout_uses_saved_preferences_instead_of_asking(client, item):
     assert 'name="notify_via"' not in client.get(sf("checkout")).content.decode()
     order = order_as(client, item, email="mia@example.com", notify_via=["email"])
     assert order.notify_via == ""  # their Preferences say no email, whatever the form sends
+
+
+def test_order_list_card_is_one_tap_target_with_only_the_basics(client, item):
+    order = order_as(client, item)
+    html = client.post(sf("my_orders"), {"reference": order.reference}).content.decode()
+    card = html.split('class="so-card so-tapcard"', 1)[1].split("</article>", 1)[0]
+    assert card.count("<a ") == 1 and sf("order_detail", order.token) in card
+    assert "1 item" in card and "Order total" in card and "In Progress" in card
+    assert "sf-oprog" not in card and "Order Again" not in card and "Checklist" not in card
+
+
+def test_order_page_has_copy_button_for_the_messenger_message(client, item, settings, monkeypatch):
+    order = order_as(client, item, notify_via=[])
+    from orders import channels, views
+
+    monkeypatch.setattr(views, "_alert_links", lambda o: [("messenger", "https://m.me/x?ref=y")])
+    page = client.get(sf("order_detail", order.token)).content.decode()
+    assert 'data-copy="#track-msg"' in page and 'id="track-msg"' in page and "sf-oprog" in page

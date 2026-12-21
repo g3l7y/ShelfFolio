@@ -8,7 +8,7 @@
 <div class="oo-head">
   <h1 class="h4">Order {{ order.reference }} <span class="oo-pill is-{{ order.status }} align-middle">{{ order.get_status_display }}</span>
   {% if order.status == 'preparing' %}<span class="oo-pill is-{{ order.confirm_state }} align-middle">{{ order.get_confirm_state_display }}</span>{% endif %}</h1>
-  <a class="btn oo-gold" href="{% url 'owner:order_print' order.pk %}">&#128424; Print or save checklist</a>
+  <a class="ic ic-print" href="{% url 'owner:order_print' order.pk %}" title="Print or save checklist" aria-label="Print or save checklist">{% include "shop/_icon.html" with name="print" %}</a>
 </div>
 <p class="small text-muted">Placed {{ order.created_at|date:"M j, Y g:i A" }} &middot; {{ order.delivery_label }} ({{ order.estimate }}) &middot; {{ order.payment_label }}</p>
 {% if order.delivery_by == 'platform' %}<div class="alert alert-info py-2 small">This order goes <strong>outside your home area</strong> and is set to be delivered through <strong>{{ order.delivery_platform }}</strong>. ShelfFolio does not book it for you: please arrange the rider yourself.{% if order.payment_method == 'cod' and order.payment_note %} Cash note: {{ order.payment_note }}{% endif %}</div>{% endif %}
@@ -57,7 +57,8 @@
       {% if order.items_total is not None %}<li class="is-total"><span class="oo-name">Items total{% if not order.all_priced %} (priced items only){% endif %}</span><span>{{ order.items_total|peso }}</span></li>{% endif %}
       {% if not order.is_pickup %}<li><span class="oo-name">Delivery fee</span><span>{% if order.delivery_fee is None %}To be told{% elif order.delivery_fee %}{{ order.delivery_fee|peso }}{% else %}Free{% endif %}</span></li>{% endif %}
     </ul>
-    {% if order.status == 'preparing' %}<button class="btn btn-primary btn-lg w-100" type="submit">Save Checklist</button>{% endif %}
+    {% if order.status == 'preparing' %}<button class="btn btn-primary btn-lg w-100" type="submit">Save Checklist</button>
+    <p class="small text-muted mt-2 mb-0">Saves which items you have picked and set aside. The shopper sees them marked Prepared. Once every item is saved as ticked, you can ask the shopper to confirm.</p>{% endif %}
     </form>
 
     {% if order.status == 'in_progress' or order.status == 'preparing' %}
@@ -102,7 +103,7 @@
     <p class="mb-1"><strong>{{ order.name }}</strong>{% if order.customer %} <span class="badge text-bg-light border">Has account</span>{% else %} <span class="badge text-bg-light border">Guest</span>{% endif %}</p>
     <p class="small mb-2"><a href="tel:{{ order.phone|cut:' '|cut:'-' }}">{{ order.phone }}</a>{% if order.email %}<br>{{ order.email }}{% endif %}{% if order.messenger %}<br>Messenger: {{ order.messenger }}{% endif %}</p>
     {% if not order.is_pickup %}<p class="small mb-2">Deliver to: {{ order.address_line }}{% if not order.is_local %} <span class="badge text-bg-warning">Outside your area</span>{% endif %}</p>{% endif %}
-    <div class="oo-actions">{% for label, url in links %}<a class="btn oo-navy" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</div>
+    <div class="so-icons">{% include "shop/_contact_icons.html" with links=links %}</div>
     <p class="small text-muted mt-2 mb-0">Shopper wants updates by: {{ order.notify_via|default:"tracking link only" }}.</p>
   </div></section>
 

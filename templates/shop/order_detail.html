@@ -9,7 +9,13 @@
   <a class="sf-btn so-olive sf-btn-sm" href="{% sfurl 'my_orders' %}">&lsaquo; My Orders</a>
   <span class="so-meta">Placed {{ order.created_at|date:"M j, Y g:i A" }}</span>
 </div>
-{% for channel, url in alert_links %}<div class="alert alert-info py-2 small">You asked for {{ channel|title }} updates. Tap <a href="{{ url }}" target="_blank" rel="noopener"><strong>Open {{ channel|title }} and press Send</strong></a> once so we can message you there. If nothing arrives, send the Page this message: <code>{{ messenger_code }}</code>. Your tracking link on this page always works too.</div>{% endfor %}
+{% for channel, url in alert_links %}<section class="so-card so-tip">
+  <p><strong>Get {{ channel|title }} updates.</strong> Tap <a class="sf-btn sf-btn-cta sf-btn-sm" href="{{ url }}" target="_blank" rel="noopener">Open {{ channel|title }} and press Send</a> once so we can message you there.</p>
+  <p class="so-meta">If nothing arrives, send the Page this message:</p>
+  <div class="so-copy"><code id="track-msg">{{ messenger_code }}</code>
+    <button type="button" class="ic ic-copy" data-copy="#track-msg" aria-label="Copy the tracking message" title="Copy">{% include "shop/_icon.html" with name="copy" %}</button>
+    <span class="so-copied" role="status" aria-live="polite"></span></div>
+</section>{% endfor %}
 <section class="so-card so-hero">
   <div class="so-banner is-{{ order.status }}">
     <div>
@@ -65,24 +71,23 @@
   {% if order.payment_method == 'online' or order.payment_note %}<p class="so-meta so-pad">{% if order.payment_method == 'online' %}Wait for the store to message you the payment details; nothing is charged on this website. {% endif %}{{ order.payment_note }}</p>{% endif %}
   <div class="so-card-foot">
     <div class="so-actions">
+      <a class="ic ic-print" href="{% sfurl 'order_print' order.token %}" title="Print or save my order checklist" aria-label="Print or save my order checklist">{% include "shop/_icon.html" with name="print" %}</a>
       {% if customer and order.customer_id == customer.pk %}<form method="post" action="{% sfurl 'order_reorder' order.token %}">{% csrf_token %}<button class="sf-btn sf-btn-cta" type="submit">Order these items again</button></form>{% endif %}
-      <a class="sf-btn so-olive" href="{% sfurl 'order_print' order.token %}">&#128424; Print or save my order checklist</a>
     </div>
   </div>
 </section>
 
 <section class="so-card">
-  <h2>Messages with the Store</h2>
+  <h2>Contact the Store</h2>
   <div class="so-pad">
+    <div class="so-icons">
+      {% if business.contact_number %}<a class="ic ic-call" href="tel:{{ business.contact_number|cut:' '|cut:'-' }}" title="Call {{ business.contact_number }}" aria-label="Call {{ business.contact_number }}">{% include "shop/_icon.html" with name="call" %}</a>{% endif %}
+      {% include "shop/_contact_icons.html" with links=business.contact_links %}
+      <a class="ic ic-chat" href="{% sfurl 'contact' %}" title="Message the owner" aria-label="Message the owner">{% include "shop/_icon.html" with name="chat" %}</a>
+    </div>
     {% for n in order.notes.all %}
       <div class="sf-note-box{% if n.who == 'owner' %} from-owner{% endif %}"><small>{{ n.get_who_display }}{% if n.who == 'shopper' %} (you){% endif %} &middot; {{ n.created_at|date:"M j, g:i A" }}</small><div>{{ n.body|linebreaksbr }}</div></div>
-    {% empty %}<p class="so-meta">No messages yet.</p>{% endfor %}
-    {% if business.contact_links or business.contact_number %}
-    <div class="so-actions so-contact">
-      {% if business.contact_number %}<a class="sf-btn so-olive sf-btn-sm" href="tel:{{ business.contact_number|cut:' '|cut:'-' }}">{{ business.contact_number }}</a>{% endif %}
-      {% for label, url in business.contact_links %}<a class="sf-btn so-olive sf-btn-sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}
-      <a class="sf-btn so-olive sf-btn-sm" href="{% sfurl 'contact' %}">Message the owner</a>
-    </div>{% endif %}
+    {% endfor %}
     {% if order.shopper_can_edit %}
     <details class="so-add"><summary class="sf-btn sf-btn-dark sf-btn-sm">+ Add an item or note</summary>
     <form method="post" action="{% sfurl 'order_add' order.token %}" class="mt-3">{% csrf_token %}
@@ -95,7 +100,7 @@
       <button class="sf-btn sf-btn-cta" type="submit">Add to My Order</button>
     </form>
     </details>
-    {% elif not order.is_final %}<p class="so-meta mb-0">This order is confirmed or packed, so it can't be changed. You can place a new order.</p>{% endif %}
+    {% elif not order.is_final %}<p class="so-meta mb-0 mt-2">This order is confirmed or packed, so it can't be changed. You can place a new order.</p>{% endif %}
   </div>
 </section>
 
@@ -110,4 +115,15 @@
 <p class="so-meta mt-3">Keep this page's link. Anyone with the link can see this order, so don't share it publicly.</p>
 </div>
 <script src="{% static_v 'js/popup.js' %}"></script>
+<script>
+document.addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-copy]");
+  if (!btn) return;
+  var text = document.querySelector(btn.getAttribute("data-copy")).textContent.trim();
+  var done = function () { var s = btn.parentNode.querySelector(".so-copied"); if (s) { s.textContent = "Copied"; setTimeout(function () { s.textContent = ""; }, 2000); } };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); return; }
+  var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+  document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (err) { /* ignore */ } t.remove();
+});
+</script>
 {% endblock %}

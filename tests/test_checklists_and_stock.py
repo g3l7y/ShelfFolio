@@ -97,7 +97,8 @@ def test_shopper_pages_link_to_the_checklist(client, shop):
     order = place(client, shop["ream"])
     link = sf("order_print", order.token)
     assert link in client.get(sf("order_detail", order.token)).content.decode()
-    assert link in client.post(sf("my_orders"), {"reference": order.reference, "phone": order.phone}).content.decode()
+    listing = client.post(sf("my_orders"), {"reference": order.reference, "phone": order.phone}).content.decode()
+    assert sf("order_detail", order.token) in listing
 
 
 def test_owner_checklist_and_scoping(owner_client, client, shop):

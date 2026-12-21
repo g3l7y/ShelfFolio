@@ -1,28 +1,15 @@
-{% load shop_tags %}
-<article class="so-card">
-  <header class="so-card-head">
-    <div><strong class="so-store">{{ SHOP_NAME }}</strong>
-      <span class="so-meta">Order <a class="sf-orow-ref" href="{% sfurl 'order_detail' o.token %}">{{ o.reference }}</a> &middot; {{ o.created_at|date:"M j, Y" }} &middot; {{ o.get_fulfilment_display }}</span></div>
+{% load static shop_tags %}
+<article class="so-card so-tapcard">
+  {% with cover=o.cover_item %}
+  <a class="so-tap" href="{% sfurl 'order_detail' o.token %}">
+    {% with pic=cover.picture %}<img class="so-thumb so-thumb-lg{% if not pic %} is-empty{% endif %}" src="{% if pic %}{{ pic.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" width="84" height="84" loading="lazy">{% endwith %}
+    <span class="so-tap-text">
+      <strong>{{ o.active_items|length }} item{{ o.active_items|length|pluralize }}</strong>
+      <span>{% if o.grand_total is not None %}Order total <b>&#8369;{{ o.grand_total|floatformat:2 }}</b>{% else %}Total to be confirmed{% endif %}</span>
+      <span class="visually-hidden">Order {{ o.reference }}</span>
+    </span>
     <span class="so-pill is-{{ o.status }}">{{ o.status_label }}</span>
-  </header>
-  <p class="so-line">{{ o.headline }}{% if not o.is_final and o.estimate %} <span class="so-meta">&middot; {{ o.estimate }}</span>{% endif %}</p>
-  {% if o.progress and not o.is_final %}{% include "shop/_order_steps.html" with mini=True %}{% endif %}
-  <a class="so-items-link" href="{% sfurl 'order_detail' o.token %}" aria-label="Open order {{ o.reference }}">
-    <ul class="so-items">
-      {% for i in o.active_items|slice:":3" %}{% include "shop/_order_item.html" %}{% endfor %}
-    </ul>
-    {% if o.active_items|length > 3 %}<p class="so-more">+ {{ o.active_items|length|add:"-3" }} more item{{ o.active_items|length|add:"-3"|pluralize }}</p>{% endif %}
+    <span class="so-chev">{% include "shop/_icon.html" with name="chevron" %}</span>
   </a>
-  <div class="so-card-foot">
-    <div class="so-total">{{ o.active_items|length }} item{{ o.active_items|length|pluralize }} &middot;
-      {% if o.grand_total is not None %}Order total <strong>&#8369;{{ o.grand_total|floatformat:2 }}</strong>{% else %}Total to be confirmed{% endif %}</div>
-    <div class="so-actions">
-      {% if o.status == 'preparing' and o.confirm_state == 'requested' %}<a class="sf-btn so-ok" href="{% sfurl 'order_detail' o.token %}">Check &amp; Confirm</a>
-      {% else %}<a class="sf-btn sf-btn-cta" href="{% sfurl 'order_detail' o.token %}">View Order</a>{% endif %}
-      {% if customer and o.customer_id == customer.pk %}
-      <form method="post" action="{% sfurl 'order_reorder' o.token %}">{% csrf_token %}<button class="sf-btn sf-btn-dark" type="submit">Order Again</button></form>
-      {% endif %}
-      <a class="sf-btn so-olive" href="{% sfurl 'order_print' o.token %}">Checklist</a>
-    </div>
-  </div>
+  {% endwith %}
 </article>

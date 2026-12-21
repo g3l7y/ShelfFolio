@@ -36,8 +36,6 @@ def order_list(request):
     counts = dict(Order.objects.filter(business=request.business).values_list("status").annotate(n=Count("pk")).order_by())
     counts["open"] = sum(n for s, n in counts.items() if s not in Order.FINAL)
     tabs = [(v, label, counts.get(v, 0)) for v, label in [("open", "Open")] + list(Order.Status.choices)]
-    for order in page.object_list:  # the one button that moves this order forward, if it is free to move
-        order.next_step = next(((v, label) for v, label, ok, _w in order.next_statuses() if ok and v != Order.Status.CANCELLED), None)
     return render(request, "owner/orders.html", {"page": page, "status": status, "q": q, "tabs": tabs})
 
 

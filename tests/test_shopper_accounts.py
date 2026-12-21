@@ -304,7 +304,8 @@ def test_order_history_and_order_again(client, store, item):
     client.post(sf("checkout"), {"name": "Mia", "phone": "0917 123 4567", "fulfilment": "pickup"})
     order = Order.objects.get()
     assert order.reference in client.get(sf("my_orders")).content.decode()
-    assert sf("order_reorder", order.token) in client.get(sf("my_orders")).content.decode()
+    assert sf("order_detail", order.token) in client.get(sf("my_orders")).content.decode()
+    assert sf("order_reorder", order.token) in client.get(sf("order_detail", order.token)).content.decode()
     assert not client.get(sf("cart")).context["lines"]
     r = client.post(sf("order_reorder", order.token))
     assert r["Location"] == sf("cart")

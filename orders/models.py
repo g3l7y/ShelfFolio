@@ -306,6 +306,12 @@ class Order(models.Model):
                 for i, st in enumerate(steps)]
 
     @property
+    def cover_item(self):
+        """The line added to the cart last: its picture stands for the whole order in lists."""
+        items = self.active_items
+        return items[-1] if items else None
+
+    @property
     def steps(self):
         """The progress steps with the time each one was reached, for the order pages."""
         reached = {h.new_status: h.created_at for h in self.history.all()}
