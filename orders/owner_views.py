@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -33,7 +33,9 @@ def order_list(request):
     if q:
         qs = qs.filter(Q(reference__icontains=q) | Q(name__icontains=q) | Q(phone__icontains=q))
     page = Paginator(qs, 25).get_page(request.GET.get("page"))
-    tabs = [("open", "Open")] + [(v, l) for v, l in Order.Status.choices]
+    counts = dict(Order.objects.filter(business=request.business).values_list("status").annotate(n=Count("pk")).order_by())
+    counts["open"] = sum(n for s, n in counts.items() if s not in Order.FINAL)
+    tabs = [(v, label, counts.get(v, 0)) for v, label in [("open", "Open")] + list(Order.Status.choices)]
     return render(request, "owner/orders.html", {"page": page, "status": status, "q": q, "tabs": tabs})
 
 

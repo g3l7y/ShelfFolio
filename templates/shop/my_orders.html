@@ -2,10 +2,11 @@
 {% load shop_tags %}
 {% block title %}My orders{% endblock %}
 {% block content %}
+<link href="{% static_v 'css/orders.css' %}" rel="stylesheet">
 <h1 class="sf-page-title">My Orders</h1>
 
-<nav class="sf-otabs" aria-label="Order tabs">
-  <a class="sf-otab{% if tab == 'track' %} is-active{% endif %}" href="{% sfurl 'my_orders' %}"{% if tab == 'track' %} aria-current="page"{% endif %}>Track current orders</a>
+<nav class="sf-otabs so-tabs" aria-label="Order tabs">
+  <a class="sf-otab{% if tab == 'track' %} is-active{% endif %}" href="{% sfurl 'my_orders' %}"{% if tab == 'track' %} aria-current="page"{% endif %}>Track current orders{% if current %} <span class="sf-otab-n">{{ current|length }}</span>{% endif %}</a>
   {% if customer %}
   <a class="sf-otab{% if tab == 'history' %} is-active{% endif %}" href="{% sfurl 'my_orders' %}?tab=history"{% if tab == 'history' %} aria-current="page"{% endif %}>Order history{% if history %} <span class="sf-otab-n">{{ history|length }}</span>{% endif %}</a>
   {% else %}
@@ -27,6 +28,7 @@
     {% endfor %}
   {% endif %}
 {% else %}
+  <div class="so-guest">
   <p class="text-muted mb-3">Enter your order number or the mobile number you used on the order. No account needed.</p>
   <form method="post" action="{% sfurl 'my_orders' %}" novalidate class="sf-otrack">{% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
@@ -37,6 +39,7 @@
       <div class="sf-otrack-btn"><button class="sf-btn sf-btn-cta" type="submit">Track Order</button></div>
     </div>
   </form>
+  </div>
   {% if matches %}
   <h2 class="h6 mt-4 mb-2">{{ matches|length }} order{{ matches|length|pluralize }} found</h2>
   {% for o in matches %}{% include "shop/_order_row.html" %}{% endfor %}

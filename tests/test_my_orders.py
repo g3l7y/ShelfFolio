@@ -165,3 +165,23 @@ def test_tracking_form_page_lets_the_browser_send_its_origin(client):
     # "no-referrer" makes Chrome post "Origin: null", which CSRF protection rejects.
     assert client.get(sf("my_orders"))["Referrer-Policy"] == "same-origin"
     assert client.get(sf("my_orders"))["X-Robots-Tag"].startswith("noindex")
+
+
+def test_order_page_forms_can_be_submitted_from_a_browser(client, item):
+    # The cancel, confirm, add-note and reorder forms live here: "no-referrer" would get them all rejected.
+    order = order_as(client, item)
+    page = client.get(sf("order_detail", order.token))
+    assert page["Referrer-Policy"] == "same-origin"
+    assert "data-confirm=" in page.content.decode() and "js/popup.js" in page.content.decode()
+
+
+@pytest.mark.parametrize("has_account", [False, True])
+def test_guest_and_account_holder_can_cancel(client, item, has_account):
+    if has_account:
+        login(client)
+    order = order_as(client, item)
+    done = client.post(sf("order_cancel", order.token), {"reason": "changed my mind", "confirmed": "yes"}, follow=True)
+    order.refresh_from_db()
+    assert order.status == Order.Status.CANCELLED
+    assert done.redirect_chain[-1][0] == sf("order_detail", order.token)
+    assert "Your order was cancelled." in done.content.decode() and "Cancel this order" not in done.content.decode()

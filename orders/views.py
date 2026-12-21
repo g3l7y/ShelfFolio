@@ -240,7 +240,7 @@ def order_detail(request, business, token):
         "order_settings": OrderSettings.for_business(business),
         "alert_links": _alert_links(order), "messenger_code": order_link_ref(order),
     }
-    return _protect(render(request, "shop/order_detail.html", ctx))
+    return _protect(render(request, "shop/order_detail.html", ctx), referrer="same-origin")
 
 
 @storefront
