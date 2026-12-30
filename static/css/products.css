@@ -12,6 +12,8 @@
   letter-spacing: .05em; font-size: .78rem; text-align: left; white-space: nowrap; padding: .7rem .8rem; }
 .pp-table > thead th.text-end { text-align: right; }
 .pp-table > tbody > tr.pp-row > td { padding: .65rem .8rem; vertical-align: middle; border-top: 1px solid var(--sf-line); overflow-wrap: anywhere; }
+.pp-table > thead th:first-child, .pp-table > tbody > tr.pp-row > td:first-child { padding-left: 1.5rem; }
+.pp-table > thead th:last-child, .pp-table > tbody > tr.pp-row > td:last-child { padding-right: 1.5rem; }
 .pp-table > tbody > tr.pp-row:first-child > td { border-top: 0; }
 .pp-table tr.pp-row.is-open > td { background: var(--sf-ivory); border-bottom: 0; }
 .pp-table tr.pp-row.is-open > td:first-child { box-shadow: inset 4px 0 0 var(--sf-gold); }
@@ -113,7 +115,7 @@
   .pp-gfields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .pp-gpic { grid-column: 1 / -1; }
 }
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
   .pp-wrap { border: 0; background: transparent; overflow: visible; }
   .pp-table { min-width: 0; }
   .pp-table colgroup, .pp-table thead { display: none; }
@@ -154,3 +156,5 @@
 .pp-sopt .pp-stock-fb { min-height: 0; margin: 0; }
 .pp-sopt .pp-stock-fb:empty { display: none; }
 @media (max-width: 767.98px) { .pp-sopt .stk-seg { width: 100%; } .pp-sopt .stk-seg .btn { flex: 1 1 0; white-space: normal; min-height: 44px; } }
+
+@media (min-width: 768px) { .pp-table td.pp-price, .pp-table th.pp-price-h { text-align: center; } }

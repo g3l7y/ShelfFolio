@@ -1,11 +1,13 @@
 """A simple session-based shopping cart, kept separately for each business."""
 
 from decimal import Decimal
+from hashlib import sha256
 
 from .models import Variant
 
 PACK, PIECE = "pack", "piece"
 MAX_QTY = 999
+MAX_ITEM_NOTE = 1000
 
 
 def unit_price(variant, mode):
@@ -38,10 +40,22 @@ def _lines_of(session, business):
     return session.setdefault("cart", {}).setdefault(business.slug, {})
 
 
-def add(session, business, variant, mode, qty):
+def _notes_of(session, business):
+    return session.setdefault("cart_notes", {}).setdefault(business.slug, {})
+
+
+def _line_key(variant_id, mode, note):
+    base = f"{variant_id}:{mode}"
+    return f"{base}:{sha256(note.encode()).hexdigest()[:16]}" if note else base
+
+
+def add(session, business, variant, mode, qty, note=""):
     lines = _lines_of(session, business)
-    key = f"{variant.pk}:{mode}"
+    note = note.strip()[:MAX_ITEM_NOTE]
+    key = _line_key(variant.pk, mode, note)
     lines[key] = min(int(lines.get(key, 0)) + qty, MAX_QTY)
+    if note:
+        _notes_of(session, business)[key] = note
     session.modified = True
 
 
@@ -50,6 +64,7 @@ def set_qty(session, business, key, qty):
     if key in lines:
         if qty <= 0:
             del lines[key]
+            _notes_of(session, business).pop(key, None)
         else:
             lines[key] = min(qty, MAX_QTY)
         session.modified = True
@@ -70,7 +85,7 @@ def options_for(business, product):
 def change_option(session, business, key, new_key):
     """Swap a cart line to another way of buying the same product; merges with an existing line."""
     lines = _lines_of(session, business)
-    if key not in lines or new_key == key:
+    if key not in lines or new_key == ":".join(key.split(":")[:2]):
         return False
     try:
         vid, mode = new_key.split(":")
@@ -85,7 +100,8 @@ def change_option(session, business, key, new_key):
     ):
         return False
     qty = int(lines.pop(key))
-    lines[new_key] = min(int(lines.get(new_key, 0)) + qty, MAX_QTY)
+    note = _notes_of(session, business).pop(key, "")
+    add(session, business, new_variant, mode, qty, note)
     session.modified = True
     return True
 
@@ -94,11 +110,13 @@ def remove_many(session, business, keys):
     lines = _lines_of(session, business)
     for key in keys:
         lines.pop(key, None)
+        _notes_of(session, business).pop(key, None)
     session.modified = True
 
 
 def clear(session, business):
     session.get("cart", {}).pop(business.slug, None)
+    session.get("cart_notes", {}).pop(business.slug, None)
     session.modified = True
 
 
@@ -115,7 +133,7 @@ def items(session, business, include_unavailable=False):
     }
     result = []
     for key, qty in lines.items():
-        vid, mode = key.split(":")
+        vid, mode = key.split(":")[:2]
         variant = variants.get(int(vid))
         if variant is None or not is_listed(business, variant, mode):
             continue
@@ -133,10 +151,12 @@ def items(session, business, include_unavailable=False):
         if not available:
             # keep the line's own (sold-out) option visible so the shopper can switch away from it
             own = variant.label + (" - Per piece" if mode == PIECE else "")
-            opts.insert(0, {"key": key, "label": f"{own} (out of stock)", "price": None, "out": True})
+            opts.insert(0, {"key": f"{vid}:{mode}", "label": f"{own} (out of stock)", "price": None, "out": True})
         result.append(
             {
                 "key": key,
+                "option_key": f"{vid}:{mode}",
+                "item_note": session.get("cart_notes", {}).get(business.slug, {}).get(key, ""),
                 "available": available,
                 "options": opts,
                 "variant": variant,

@@ -1,8 +1,7 @@
 {% extends "owner/base.html" %}
 {% block title %}Account details{% endblock %}
 {% block content %}
-<h1 class="h3">Account details</h1>
-<p class="text-muted">Business: <strong>{{ business.name }}</strong>{% if business.email %} &middot; {{ business.email }}{% endif %}</p>
+<div class="sf-pagehead"><div><h1 class="h3 mb-0">Account details</h1><div class="text-muted">Business: <strong>{{ business.name }}</strong>{% if business.email %} &middot; {{ business.email }}{% endif %}</div></div></div>
 <form method="post" novalidate style="max-width:420px">
   {% csrf_token %}
   {% include "platform/_field.html" with field=form.contact_number %}

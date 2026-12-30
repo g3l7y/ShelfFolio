@@ -4,9 +4,9 @@
   <form class="pp-stock pp-stock-bulk" method="post" action="{% url 'owner:stock_set_product' product.pk %}">
     {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
     <span class="pp-lab">Everything in this product:</span>
-    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="normal">Mark All Normal Quantity</button>
-    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="low">Mark All Low Quantity</button>
-    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="out">Mark All Out of Stock</button>
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="normal">Mark All Normal</button>
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="low">Mark All Low</button>
+    <button class="btn btn-sm btn-outline-secondary" type="submit" name="level" value="out">Mark All Out</button>
     <span class="pp-stock-fb" role="status" aria-live="polite"></span>
   </form>
   <div class="pp-slist">

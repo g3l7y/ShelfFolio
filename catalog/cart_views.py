@@ -31,7 +31,11 @@ def cart_add(request, business):
     if not cart.can_sell(business, variant, mode):
         messages.error(request, "Sorry, this item can't be bought that way right now.")
         return redirect(back)
-    cart.add(request.session, business, variant, mode, qty)
+    note = request.POST.get("item_note", "").strip()
+    if len(note) > cart.MAX_ITEM_NOTE:
+        messages.error(request, "Product notes must be 1,000 characters or fewer.")
+        return redirect(back)
+    cart.add(request.session, business, variant, mode, qty, note)
     if request.POST.get("buy_now"):
         return redirect(sf_reverse(request, "checkout"))
     messages.success(request, f"Added {variant.product.name} to your cart.")
@@ -58,7 +62,7 @@ def cart_update(request, business):
     else:
         cart.set_qty(request.session, business, key, parse_qty(request.POST.get("qty"), 1))
         new_key = request.POST.get("option", "")
-        if new_key and new_key != key and not cart.change_option(
+        if new_key and new_key != ":".join(key.split(":")[:2]) and not cart.change_option(
             request.session, business, key, new_key
         ):
             messages.error(request, "Sorry, that option can't be bought right now.")

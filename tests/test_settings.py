@@ -446,7 +446,7 @@ def test_preferences_page_lists_the_switches(client, mia):
     for text in ("Order updates by email", "Promotions and new products"):
         assert text in html
     assert "text message" not in html
-    assert "Messenger" not in html.split("sf-pref-list")[1].split("</ul>")[0]  # hidden until Messenger is connected
+    assert "Messenger" not in html.split("sf-pref-list")[1].split("</ul>")[0]
     assert "Save preferences" in html and "<noscript>" in html  # only needed without JavaScript
 
 
@@ -462,7 +462,7 @@ def test_each_switch_saves_immediately(client, mia):
     assert Customer.objects.get(pk=mia.pk).pref_order_email is True
     assert toggle(client, "pref_order_sms", "off").status_code == 400  # texting was removed
     assert toggle(client, "is_active", "off").status_code == 400  # only real preferences can be set
-    assert toggle(client, "pref_order_messenger", "off").status_code == 400  # Messenger not connected
+    assert toggle(client, "pref_order_messenger", "off").status_code == 400  # automatic Messenger is gone
     assert Customer.objects.get(pk=mia.pk).is_active
 
 
@@ -471,12 +471,6 @@ def test_preferences_without_javascript(client, mia):
     assert r.status_code == 302
     mia.refresh_from_db()
     assert (mia.pref_news, mia.pref_order_email, mia.pref_order_sms) == (True, False, True)
-
-
-def test_messenger_switch_appears_when_connected(client, mia, settings):
-    settings.META_PAGE_ACCESS_TOKEN = "x"
-    assert "Order updates on Facebook Messenger" in client.get(sf("customer_preferences")).content.decode()
-    assert toggle(client, "pref_order_messenger", "off").status_code == 200
 
 
 def make_order(store, customer, via="email,sms"):

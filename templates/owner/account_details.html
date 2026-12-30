@@ -9,8 +9,9 @@
       </div>
     </header>
     <form method="post" novalidate>{% csrf_token %}
-      <h2 class="sf-set-section">Your business <small>Name, email and number are changed under <a href="{% url 'owner:account_credentials' %}">Account Credentials</a>.</small></h2>
-      <div class="row">
+      <section class="set-card"><header class="set-card-head"><div><h2><i class="bi bi-shop"></i> Your business</h2><p>Name, email and number are changed under <a href="{% url 'owner:account_credentials' %}">Account Credentials</a>.</p></div></header>
+<div class="set-card-body">
+      <div class="row set-grid2">
         <div class="col-lg-4 col-sm-6">
           <div class="mb-3"><span class="form-label d-block" id="ro-name-l">Business Name</span>
             <div class="sf-ro-box" id="ro-name" role="textbox" aria-readonly="true" aria-labelledby="ro-name-l">{{ business.name }}</div></div>
@@ -26,16 +27,21 @@
             <div class="sf-ro-box" id="ro-phone" role="textbox" aria-readonly="true" aria-labelledby="ro-phone-l">{{ business.contact_number }}</div></div>{% endif %}
         </div>
       </div>
-      <h2 class="sf-set-section">Facebook &amp; Messenger <small>Shoppers get tap-to-open buttons on your store and order pages.</small></h2>
-      <div class="row"><div class="col-lg-8">{% include "owner/_acct_field.html" with field=form.facebook_page %}</div></div>
-      <h2 class="sf-set-section">Your store page <small>What shoppers read on your store.</small></h2>
+      </div></section>
+<section class="set-card"><header class="set-card-head"><div><h2><i class="bi bi-share"></i> Social media</h2><p>Shoppers get tap-to-open icons on your store and order pages.</p></div></header>
+<div class="set-card-body">
+      <div class="row"><div class="col-lg-8">{% include "owner/_acct_field.html" with field=form.social_urls %}</div></div>
+      </div></section>
+<section class="set-card"><header class="set-card-head"><div><h2><i class="bi bi-window-stack"></i> Your store page</h2><p>What shoppers read on your store.</p></div></header>
+<div class="set-card-body">
       <div class="row"><div class="col-lg-8">
         {% include "owner/_acct_field.html" with field=form.headline %}
         {% include "owner/_acct_field.html" with field=form.intro %}
         {% include "owner/_acct_field.html" with field=form.open_hours %}
         {% include "owner/_acct_field.html" with field=form.business_type %}
         {% include "owner/_acct_field.html" with field=form.business_type_other %}
-      </div></div>
-      <button class="btn btn-primary" type="submit">Save my details</button>
+      </div></div></div></section>
+
+      <div class="set-savebar"><a class="btn btn-outline-secondary" href="">Cancel</a><button class="btn btn-primary" type="submit">Save Changes</button></div>
     </form>
 {% endblock %}

@@ -142,7 +142,8 @@ def test_pagination(client, shop):
     for i in range(30):
         make_variant(make_product(f"EXTRA ITEM {i:02d}", shop["paper"]), "1 PC", Decimal("1.00"))
     page1 = client.get(sf("shop")).content.decode()
-    assert "Page 1 of 2" in page1
+    assert "Page 1 of 3" in page1
+    assert "Page 1 of 2" in client.get(sf("shop") + "?per_page=24").content.decode()
     assert client.get(sf("shop") + "?page=2").status_code == 200
     assert client.get(sf("shop") + "?page=999").status_code == 200  # clamps, no error
 

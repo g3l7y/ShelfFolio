@@ -11,7 +11,7 @@
   </div>
   <div class="pp-head-actions">
     <a class="btn btn-primary" href="{% url 'owner:product_add' %}">+ Add Product</a>
-    <a class="btn btn-outline-secondary" href="{% url 'owner:stock_list' 'in' %}">Print In-Stock List</a>
+    <a class="btn btn-outline-secondary pp-print" href="{% url 'owner:stock_list' 'in' %}" title="Print List" aria-label="Print List"><i class="bi bi-printer" aria-hidden="true"></i></a>
   </div>
 </div>
 {% include "owner/_controls.html" %}
@@ -21,10 +21,11 @@
 
 <div id="pp-toast" class="pp-toast" role="status" aria-live="polite" hidden></div>
 
+{% include "owner/_pager.html" %}
 <div class="pp-wrap" id="pp-list">
 <table class="table pp-table">
   <colgroup><col style="width:27%"><col style="width:14%"><col style="width:8%"><col style="width:15%"><col style="width:13%"><col style="width:12%"><col style="width:11%"></colgroup>
-  <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" class="text-end">Variants</th><th scope="col">Price</th><th scope="col">Stock Status</th><th scope="col">Picture</th><th scope="col"><span class="visually-hidden">Edit</span></th></tr></thead>
+  <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" class="text-end">Variants</th><th scope="col" class="pp-price-h">Price</th><th scope="col">Stock Status</th><th scope="col">Picture</th><th scope="col"><span class="visually-hidden">Edit</span></th></tr></thead>
   <tbody>
   {% for p in page %}
     {% include "owner/_product_row.html" %}

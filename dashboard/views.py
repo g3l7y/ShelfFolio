@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
-from django.core.paginator import Paginator
+from config.pagination import paginate_list
 from django.db import transaction
 from django.db.models import Count, F, Q
 from django.http import HttpResponse, JsonResponse
@@ -35,7 +35,6 @@ from .forms import (
 )
 from .permissions import owner_required
 
-PER_PAGE = 50
 
 
 # Every query in the owner area goes through these three, so one business can never see or
@@ -73,7 +72,7 @@ class OwnerLoginView(LoginView):
 
 
 def paginate(request, queryset):
-    page = Paginator(queryset, PER_PAGE).get_page(request.GET.get("page"))
+    page = paginate_list(request, queryset)
     params = request.GET.copy()
     params.pop("page", None)
     return page, params.urlencode()
@@ -576,7 +575,8 @@ def removed(request):
     return render(
         request,
         "owner/removed.html",
-        {"products": products.order_by("-removed_at"), "variants": variants, "q": q},
+        {"products": paginate_list(request, products.order_by("-removed_at", "-pk"), param="products_page"),
+         "variants": paginate_list(request, variants.order_by("-updated_at", "-pk"), param="variants_page"), "q": q},
     )
 
 

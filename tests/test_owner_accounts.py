@@ -144,16 +144,17 @@ def test_owner_social_links_become_storefront_buttons(client):
     business.is_published = True
     business.save()
     client.force_login(business.owner)
-    r = client.post(reverse("owner:account_details"), {"facebook_page": "https://www.facebook.com/linksshop"})
+    r = client.post(reverse("owner:account_details"), {"social_urls": "https://www.facebook.com/linksshop\ninstagram.com/linksshop"})
     assert r.status_code == 302
     business.refresh_from_db()
-    assert business.facebook_page == "linksshop"
+    assert business.social_urls == ["https://www.facebook.com/linksshop", "https://www.instagram.com/linksshop"]
     html = client.get(reverse("storefront:home", args=[business.slug])).content.decode()
-    for link in ("https://m.me/linksshop", "https://www.facebook.com/linksshop"):
+    for link in ("https://www.facebook.com/linksshop", "https://www.instagram.com/linksshop"):
         assert link in html
+    assert "bi-instagram" in html and "bi-facebook" in html and "bi-messenger" not in html
     for gone in ("wa.me", "viber://", "WhatsApp", "Viber"):
         assert gone not in html
-    bad = client.post(reverse("owner:account_details"), {"facebook_page": "bad name!!"})
+    bad = client.post(reverse("owner:account_details"), {"social_urls": "bad name!!"})
     assert bad.status_code == 200
 
 
@@ -166,8 +167,8 @@ def test_shopper_saves_contact_details_and_checkout_uses_them(client):
     client.post(reverse("storefront:customer_login", args=[business.slug]), {"username": "cathy", "password": PW})
     url = reverse("storefront:customer_account", args=[business.slug])
     r = client.post(url, {"first_name": "Cathy", "last_name": "Lim", "username": "cathy", "street": "1 A St", "barangay": "Alapan I-A",
-                          "city": "Imus", "province": "Cavite", "phone": "0917 000 1111", "messenger": "cathy.p"})
+                          "city": "Imus", "province": "Cavite", "phone": "0917 000 1111", "social_urls": "facebook.com/cathy.p"})
     assert r.status_code == 302
     customer.refresh_from_db()
-    assert customer.messenger == "cathy.p"
-    assert "cathy.p" in client.get(url).content.decode()
+    assert customer.social_urls == ["https://www.facebook.com/cathy.p"]
+    assert "facebook.com/cathy.p" in client.get(url).content.decode()

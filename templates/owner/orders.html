@@ -4,20 +4,23 @@
 {% block content %}
 <link href="{% static_v 'css/orders.css' %}" rel="stylesheet">
 <div class="oo-wrap">
-<h1 class="h4 mb-3">Orders</h1>
+<div class="sf-pagehead"><div><h1 class="h3 mb-0">Orders</h1><div class="text-muted">Review, prepare and track what shoppers have ordered.</div></div></div>
+<div class="oo-toolbar">
 <nav class="oo-tabs" aria-label="Order status">
   {% for value, label, n in tabs %}<a class="oo-tab{% if status == value %} is-active{% endif %}" href="?status={{ value }}"{% if status == value %} aria-current="page"{% endif %}>{{ label }}{% if n %} <b>{{ n }}</b>{% endif %}</a>{% endfor %}
 </nav>
 <form method="get" class="oo-search">
   <input type="hidden" name="status" value="{{ status }}">
   <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Order number, name or phone" aria-label="Search orders">
-  <button class="btn oo-navy" type="submit">Search</button>
+  <button class="btn btn-primary" type="submit">Search</button>
 </form>
+</div>
+{% include "owner/_pager.html" %}
 {% if page.object_list %}
 <form method="get" action="{% url 'owner:orders_picking' %}" id="picking"></form>
 <div class="oo-bulk" id="pickbar" hidden>
   <span><strong id="pickcount">0</strong> selected</span>
-  <button class="btn oo-gold" type="submit" form="picking">&#128424; Print picking list</button>
+  <button class="btn oo-gold" type="submit" form="picking">&#128424; Print List</button>
   <span class="small text-muted">One combined list of everything to pick from your shelves. It does not change the orders.</span>
 </div>
 <p class="small text-muted mb-2">Tick the boxes to choose several orders and print one combined picking list.</p>
@@ -27,6 +30,7 @@
   {% with pic=o.cover_item.picture %}<img class="so-thumb" src="{% if pic %}{{ pic.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" width="64" height="64" loading="lazy">{% endwith %}
   <div class="oo-who">
     <a class="oo-open" href="{% url 'owner:order_detail' o.pk %}"><strong>{{ o.name }}</strong>{% if not o.owner_seen %} <span class="badge text-bg-danger">New</span>{% endif %}<span class="visually-hidden"> Order {{ o.reference }}</span></a>
+    <span class="oo-ref">Order <strong class="oo-code">{{ o.reference }}</strong></span>
     <span class="oo-sub">{{ o.active_items|length }} item{{ o.active_items|length|pluralize }}{% if o.grand_total is not None %} &middot; {{ o.grand_total|peso }}{% endif %}</span>
   </div>
   <span class="oo-pill is-{{ o.status }}">{{ o.get_status_display }}</span>
@@ -44,5 +48,6 @@
 })();
 </script>
 {% else %}<div class="oo-card oo-empty">No orders here yet.</div>{% endif %}
+{% include "owner/_pager.html" %}
 </div>
 {% endblock %}

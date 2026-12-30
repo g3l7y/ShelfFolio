@@ -33,14 +33,6 @@ services:
         sync: false
       - key: SITE_URL
         sync: false
-      - key: META_PAGE_ACCESS_TOKEN
-        sync: false
-      - key: META_PAGE_ID
-        sync: false
-      - key: META_APP_SECRET
-        sync: false
-      - key: META_VERIFY_TOKEN
-        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET

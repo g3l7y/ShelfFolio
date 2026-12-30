@@ -1,0 +1,21 @@
+/* "Social media links" editor: one chip per saved link (icon + username + x), a box to paste the next one */
+.sl-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.sl-chip { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; padding: .2rem .25rem .2rem .25rem; border: 1px solid #d9d2c3;
+  border-radius: 999px; background: #fff; }
+.sl-chip .sl-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem;
+  border-radius: 50%; color: #fff; background: #555; font-size: .9rem; }
+.sl-chip .sl-name { min-width: 0; max-width: 11rem; font-weight: 600; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-chip .sl-x { flex: none; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 50%; background: #efe9dc; color: #6b1f24; line-height: 1; font-size: .7rem; }
+.sl-chip .sl-x:hover { background: #6b1f24; color: #fff; }
+.sl-new { display: flex; gap: .5rem; }
+.sl-new input { flex: 1; min-width: 0; }
+.sl-err { color: #b02a37; font-size: .875rem; margin: .35rem 0 0; }
+.sl-chip .sl-ic-facebook { background: #1877f2; } .sl-chip .sl-ic-messenger { background: #0a7cff; }
+.sl-chip .sl-ic-instagram { background: linear-gradient(45deg, #f09433, #dc2743 55%, #bc1888); }
+.sl-chip .sl-ic-x, .sl-chip .sl-ic-threads { background: #111; } .sl-chip .sl-ic-tiktok { background: #010101; } .sl-chip .sl-ic-youtube { background: #e00; }
+.sl-chip .sl-ic-telegram { background: #229ed9; } .sl-chip .sl-ic-whatsapp { background: #25d366; } .sl-chip .sl-ic-viber { background: #7360f2; }
+.sl-chip .sl-ic-linkedin { background: #0a66c2; } .sl-chip .sl-ic-pinterest { background: #e60023; }
+.sl-chip .sl-ic-snapchat { background: #fffc00; color: #111 !important; } .sl-chip .sl-ic-reddit { background: #ff4500; }
+.sl-chip .sl-ic-twitch { background: #9146ff; } .sl-chip .sl-ic-discord { background: #5865f2; } .sl-chip .sl-ic-github { background: #24292f; }
+.sl-chip .sl-ic-spotify { background: #1db954; } .sl-chip .sl-ic-shopee { background: #ee4d2d; } .sl-chip .sl-ic-lazada { background: #0f146d; }
+.sl-chip .sl-ic-website { background: #6b6558; }

@@ -8,7 +8,6 @@ from django.db import transaction
 
 from catalog.models import Business, unique_business_slug
 
-from .handles import clean_profile_link
 from dashboard.permissions import OWNER_GROUP
 
 
@@ -197,21 +196,3 @@ class OwnerDetailsForm(forms.Form):
         if owner and owner.email != data["email"]:
             owner.email = data["email"]  # the username (their business name login) is unchanged
             owner.save(update_fields=["email"])
-
-
-class SocialLinksForm(forms.ModelForm):
-    """The owner's contact link: one Facebook profile link gives the Facebook and Messenger buttons."""
-
-    class Meta:
-        model = Business
-        fields = ["facebook_page"]
-        labels = {"facebook_page": "Facebook / Messenger profile link"}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.required = False
-            field.widget.attrs["class"] = "form-control"
-
-    def clean_facebook_page(self):
-        return clean_profile_link(self.cleaned_data["facebook_page"])

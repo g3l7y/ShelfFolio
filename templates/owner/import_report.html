@@ -1,19 +1,18 @@
 {% extends "owner/base.html" %}
 {% block title %}Import report{% endblock %}
 {% block content %}
-<h1 class="h4">Last Import Report</h1>
+<div class="sf-pagehead"><div><h1 class="h3 mb-0">Import Report</h1><div class="text-muted">What happened the last time your catalog was imported.</div></div></div>
 {% if run %}
-<dl class="row">
-  <dt class="col-sm-3">When</dt><dd class="col-sm-9">{{ run.timestamp|date:"j M Y, H:i" }}</dd>
-  <dt class="col-sm-3">File</dt><dd class="col-sm-9">{{ run.source_file }}</dd>
-  <dt class="col-sm-3">Rows Read</dt><dd class="col-sm-9">{{ run.rows_read }}</dd>
-  <dt class="col-sm-3">Products Created</dt><dd class="col-sm-9">{{ run.products_created }}</dd>
-  <dt class="col-sm-3">Variants Created</dt><dd class="col-sm-9">{{ run.variants_created }}</dd>
-  <dt class="col-sm-3">Already Existing</dt><dd class="col-sm-9">{{ run.variants_existing }}</dd>
-  <dt class="col-sm-3">Duplicates Merged</dt><dd class="col-sm-9">{{ run.duplicates_merged }}</dd>
-  <dt class="col-sm-3">Rows Skipped</dt><dd class="col-sm-9">{{ run.rows_skipped }}</dd>
-</dl>
-<h2 class="h6">Warnings ({{ warnings|length }})</h2>
-<ul class="small">{% for w in warnings %}<li>{{ w }}</li>{% empty %}<li class="text-muted">None</li>{% endfor %}</ul>
+<div class="dash-kpis ir-kpis">
+  <div class="dash-kpi"><span class="dash-kpi-ico"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><span class="dash-kpi-num">{{ run.rows_read }}</span><span class="dash-kpi-lbl">Rows Read</span></div>
+  <div class="dash-kpi"><span class="dash-kpi-ico"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="dash-kpi-num">{{ run.products_created }}</span><span class="dash-kpi-lbl">Products Created</span></div>
+  <div class="dash-kpi"><span class="dash-kpi-ico"><i class="bi bi-layers" aria-hidden="true"></i></span><span class="dash-kpi-num">{{ run.variants_created }}</span><span class="dash-kpi-lbl">Variants Created</span></div>
+  <div class="dash-kpi"><span class="dash-kpi-ico"><i class="bi bi-check2-all" aria-hidden="true"></i></span><span class="dash-kpi-num">{{ run.variants_existing }}</span><span class="dash-kpi-lbl">Already Existing</span></div>
+  <div class="dash-kpi"><span class="dash-kpi-ico"><i class="bi bi-intersect" aria-hidden="true"></i></span><span class="dash-kpi-num">{{ run.duplicates_merged }}</span><span class="dash-kpi-lbl">Duplicates Merged</span></div>
+  <div class="dash-kpi"><span class="dash-kpi-ico is-alert"><i class="bi bi-skip-forward" aria-hidden="true"></i></span><span class="dash-kpi-num">{{ run.rows_skipped }}</span><span class="dash-kpi-lbl">Rows Skipped</span></div>
+</div>
+<p class="ir-meta"><strong>When</strong> {{ run.timestamp|date:"j M Y, H:i" }} &nbsp;&middot;&nbsp; <strong>File</strong> {{ run.source_file }}</p>
+<section class="dash-panel"><header class="dash-panel-head"><h2>Warnings ({{ warnings|length }})</h2></header>
+<ul class="ir-warn">{% for w in warnings %}<li>{{ w }}</li>{% empty %}<li class="text-muted">None</li>{% endfor %}</ul></section>
 {% else %}<p class="text-muted">No import has been run yet.</p>{% endif %}
 {% endblock %}

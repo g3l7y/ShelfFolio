@@ -6,6 +6,7 @@
 <div class="sf-pagehead"><div><h1 class="h3 mb-0">Needs Review <span class="rv-count" id="count">{{ page.paginator.count }}</span></h1>
   <div class="text-muted">Rows copied from handwritten pages, copied prices, or missing pack details. Check each one against your price list, fix it with <strong>Edit</strong> if needed, then press <strong>Mark Reviewed</strong>.</div></div></div>
 {% include "owner/_controls.html" %}
+{% include "owner/_pager.html" %}
 <ul class="rv-list">
 {% for v in page %}
   <li class="rv-card" id="row-{{ v.pk }}">

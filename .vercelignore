@@ -1,0 +1,17 @@
+# Keep local credentials, data and image work out of Vercel function bundles.
+.env
+.env.*
+.vercel
+.venv
+.cache
+.git
+data
+media
+backups
+db.sqlite3*
+*.sqlite3
+*.tgz
+work
+reports
+tests
+docs

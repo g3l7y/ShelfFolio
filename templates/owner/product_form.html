@@ -14,7 +14,7 @@
       <h1 class="h3 mb-0">{% if product %}Edit Product{% else %}Add Product{% endif %}</h1>
       <div class="text-muted">{% if product %}Change the details, the picture, or the variants and prices below.{% else %}Start with the basics. You can add variants and prices right after.{% endif %}</div>
     </div>
-    {% if product and product.is_active %}<a class="btn btn-outline-secondary" href="{% url 'storefront:product_detail' business.slug product.slug %}" target="_blank" rel="noopener">View in Shop &#8599;</a>{% endif %}
+    {% if product and product.is_active %}<a class="btn btn-outline-secondary" href="{% url 'storefront:product_detail' business.slug product.slug %}" target="_blank" rel="noopener">View Shop &#8599;</a>{% endif %}
   </div>
   {% if product and not product.is_active %}<div class="alert alert-warning py-2">This product is removed (hidden from the shop).</div>{% endif %}
   {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
@@ -120,7 +120,7 @@
 
   <div class="sf-savebar">
     <button class="btn btn-primary" type="submit">Save Changes</button>
-    <a class="btn btn-outline-secondary" href="{% url 'owner:products' %}">Back to Products</a>
+    <a class="btn btn-outline-secondary" href="{% url 'owner:products' %}">Back</a>
     {% if product and product.is_active %}<a class="btn btn-outline-danger ms-auto" href="{% url 'owner:product_remove' product.pk %}">Remove Product</a>{% endif %}
   </div>
 </form>

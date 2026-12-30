@@ -170,20 +170,21 @@ def test_no_hand_typed_notice_is_ever_shown(client, store):
     assert "typed in by hand" not in client.get(sf("customer_signup")).content.decode()
 
 
-def test_profile_link_field_takes_a_link_or_a_name_and_keeps_a_working_handle(client, store):
+def test_profile_links_box_takes_pasted_links_of_any_site(client, store):
     make_shopper(store, "l@example.com", username="linky")
     client.post(sf("customer_login"), {"username": "linky", "password": PW})
     base = signup_data("l@example.com", username="linky")
     page = client.get(sf("customer_account")).content.decode()
-    assert "Facebook / Messenger Profile Link" in page and "https://www.facebook.com/your.name" in page
-    for typed, kept in (("https://www.facebook.com/mia.cruz?ref=x", "mia.cruz"),
-                        ("facebook.com/profile.php?id=100012345678901", "100012345678901"),
-                        ("@mia.cruz", "mia.cruz")):
-        assert client.post(sf("customer_account"), {**base, "messenger": typed}).status_code == 302
-        assert Customer.objects.get(username="linky").messenger == kept
-    shown = client.get(sf("customer_account")).context["form"].initial["messenger"]
-    assert shown == "https://www.facebook.com/mia.cruz"
-    assert client.post(sf("customer_account"), {**base, "messenger": "not a link!!"}).status_code == 200
+    assert "Social Media Links" in page and "https://www.facebook.com/your.name" in page
+    for typed, kept in (("https://www.facebook.com/mia.cruz?ref=x", ["https://www.facebook.com/mia.cruz"]),
+                        ("facebook.com/profile.php?id=100012345678901", ["https://www.facebook.com/profile.php?id=100012345678901"]),
+                        ("instagram.com/mia.cruz\nhttps://x.com/mia", ["https://www.instagram.com/mia.cruz", "https://x.com/mia"])):
+        assert client.post(sf("customer_account"), {**base, "social_urls": typed}).status_code == 302
+        assert Customer.objects.get(username="linky").social_urls == kept
+    shown = client.get(sf("customer_account")).content.decode()
+    assert "https://www.instagram.com/mia.cruz" in shown and "https://x.com/mia" in shown
+    assert client.post(sf("customer_account"), {**base, "social_urls": "not a link!!"}).status_code == 200
+    assert client.post(sf("customer_account"), {**base, "social_urls": "@mia.cruz"}).status_code == 200
 
 
 def test_old_free_text_shopper_keeps_working_and_is_asked_to_pick_again(client, store):
@@ -316,12 +317,24 @@ def test_old_single_name_is_split_with_the_last_word_as_last_name(client, store)
     assert Customer.objects.get(username="nina").full_name == "Mia Reyes"
 
 
-def test_facebook_link_is_marked_optional_everywhere(client, store, item):
+def test_social_links_are_marked_optional_everywhere(client, store, item):
     make_shopper(store, "o@example.com", username="opt")
     client.post(sf("customer_login"), {"username": "opt", "password": PW})
     assert "(Optional. So the store can contact you about your orders.)" in client.get(sf("customer_account")).content.decode()
     client.post(sf("cart_add"), {"variant": item.pk, "mode": "pack", "qty": 1})
     checkout = client.get(sf("checkout")).content.decode()
-    assert "Profile Link" in checkout and "(Optional. So the store can contact you about your orders.)" in checkout
+    assert "Social Media Links" in checkout and "(Optional. So the store can contact you about your order.)" in checkout
     home = client.get(sf("home"), follow=True)
     assert home.status_code == 200
+
+
+def test_free_delivery_places_match_city_and_province(store):
+    s = OrderSettings.for_business(store)
+    s.local_areas = "City of Dasmariñas, Cavite\nCity of Imus, Cavite\nCity of Manila, Metro Manila"
+    s.save()
+    assert services.is_local(s, "City of Imus", "Cavite")
+    assert services.is_local(s, "Dasmariñas City")  # no province given: the city alone matches
+    assert not services.is_local(s, "Cavite City", "Cavite")  # a province name is not a town
+    assert not services.is_local(s, "City of Imus", "Laguna")
+    assert services.assess(s, "delivery", "City of Manila", "Metro Manila")["zone"] == "home"
+    assert len(services.delivery_config(s)["local_pairs"]) == 3

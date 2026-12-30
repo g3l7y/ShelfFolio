@@ -83,11 +83,11 @@ def test_details_shows_business_name_read_only(client, owner):
 def test_details_cannot_change_the_name_email_or_number(client, owner):
     client.post(reverse("owner:account_details"), {
         "name": "Hacked", "business_name": "Hacked", "email": "x@example.com", "contact_number": "09990000000",
-        "facebook_page": "@tomaseatery",
+        "social_urls": "https://www.facebook.com/tomaseatery",
     })
     owner.refresh_from_db()
     assert owner.name == "Mang Tomas Eatery" and owner.email == "tomas@example.com"
-    assert owner.contact_number == "0917 111 2222" and owner.facebook_page == "tomaseatery"
+    assert owner.contact_number == "0917 111 2222" and owner.social_urls == ["https://www.facebook.com/tomaseatery"]
 
 
 # ----------------------------------------------------------------------------- Preferences
@@ -96,7 +96,7 @@ def test_details_cannot_change_the_name_email_or_number(client, owner):
 def test_preferences_has_every_old_setting_and_saves_both_groups(client, owner):
     page = client.get(reverse("owner:account_preferences")).content.decode()
     for text in ("Prices and Selling", "Pickup and Delivery", "Orders From Outside Your Area",
-                 "Where You Get Told About New Orders", "Send a test email", "<details"):
+                 "Where You Get Told About New Orders", "Send Test", "<details"):
         assert text in page
     r = client.post(reverse("owner:account_preferences"), {
         "show_pack_price": "on", "sell_pack": "on", "allow_pickup": "on", "allow_delivery": "on",
@@ -415,5 +415,5 @@ def test_notifications_are_private_to_their_business(client, owner):
 def test_inbox_is_the_shopper_messages_page(client, owner):
     ContactMessage.objects.create(business=owner, name="Ben", phone="0917", message="Hello there")
     page = client.get(reverse("owner:messages")).content.decode()
-    assert "<h1 class=\"h4 mb-3\">Inbox</h1>" in page and "Hello there" in page
+    assert ">Inbox</h1>" in page and "Hello there" in page
     assert "Shopper Messages" not in page

@@ -1,0 +1,12 @@
+/* "Add an item" boxes: suggestions, quantity, unit. Shared by the shopper and owner order pages. */
+.is-wrap { position: relative; }
+.is-list { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: .2rem 0 0; padding: .25rem; list-style: none; max-height: 16rem; overflow-y: auto;
+  background: #fffdf7; border: 1px solid #dcc7a3; border-radius: .6rem; box-shadow: 0 .8rem 1.6rem rgba(46, 10, 13, .18); }
+.is-list li { display: flex; flex-direction: column; padding: .45rem .6rem; border-radius: .4rem; cursor: pointer; }
+.is-list li:hover, .is-list li.is-on { background: #f1e4c8; }
+.is-name { font-weight: 700; color: #241a17; }
+.is-size { font-size: .85rem; color: #6f6256; }
+.is-hint { font-size: .85rem; color: #6f6256; margin-top: .3rem; }
+.ai-grid { display: grid; grid-template-columns: 1fr; gap: .75rem; }
+@media (min-width: 576px) { .ai-grid { grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 1fr); } }
+.ai-grid label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: .2rem; }

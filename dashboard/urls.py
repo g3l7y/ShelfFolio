@@ -43,6 +43,9 @@ urlpatterns = [
     path("stock/out/", stock_views.stock_out, name="stock_out"),
     path("stock/variant/<int:pk>/", stock_views.stock_set, name="stock_set"),
     path("stock/product/<int:pk>/", stock_views.stock_set_product, name="stock_set_product"),
+    path("stock/list/save/", stock_views.stock_list_save, name="stock_list_save"),
+    path("stock/list/add/", stock_views.stock_list_add, name="stock_list_add"),
+    path("stock/list/remove/", stock_views.stock_list_remove, name="stock_list_remove"),
     path("stock/list/<str:kind>/", stock_views.stock_list, name="stock_list"),
     # Stocks (was "Out of Stock"): two tabs, Low Quantity Stocks and Out of Stock.
     path("stocks/", stock_views.stocks, {"default_tab": "low"}, name="stocks"),
@@ -79,9 +82,12 @@ urlpatterns = [
     path("orders/<int:pk>/status/", ov.order_status, name="order_status"),
     path("orders/<int:pk>/checklist/", ov.order_checklist, name="order_checklist"),
     path("orders/<int:pk>/add-item/", ov.order_add_item, name="order_add_item"),
+    path("orders/item-suggest/", ov.item_suggest, name="item_suggest"),
+    path("orders/<int:pk>/items/<int:item_pk>/price/", ov.order_item_price, name="order_item_price"),
     path("orders/<int:pk>/items/<int:item_pk>/remove/", ov.order_remove_item, name="order_remove_item"),
     path("orders/<int:pk>/request-confirmation/", ov.order_request_confirmation, name="order_request_confirmation"),
     path("orders/<int:pk>/message/", ov.order_message, name="order_message"),
+    path("orders/<int:pk>/problem/", ov.order_problem, name="order_problem"),
     # Inbox = messages from shoppers. Notifications = real events (new orders, shopper actions).
     path("inbox/", ov.message_list, name="messages"),
     path("inbox/<int:pk>/read/", ov.message_read, name="message_read"),

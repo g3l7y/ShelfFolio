@@ -127,12 +127,12 @@ def test_progress_steps_follow_status_and_pickup_vs_delivery(client, item):
 def test_every_detail_the_shopper_gives_is_recorded_for_the_owner(client, item):
     order = order_as(
         client, item, name="Ana Cruz", phone="0917 123 4567", email="ana@example.com",
-        messenger="https://www.facebook.com/ana.cruz", notify_via=["email"], notes="Please wrap it",
+        social_urls="https://www.facebook.com/ana.cruz", notify_via=["email"], notes="Please wrap it",
         fulfilment="delivery", street="1 Main St", province="Cavite", city="Dasmarinas City", barangay="Burol",
     )
     order.refresh_from_db()
     assert (order.name, order.phone, order.email) == ("Ana Cruz", "0917 123 4567", "ana@example.com")
-    assert "ana.cruz" in order.messenger and order.notify_via == "email"
+    assert order.social_urls == ["https://www.facebook.com/ana.cruz"] and order.notify_via == "email"
     assert order.street == "1 Main St" and order.city and order.province == "Cavite"
     assert order.items.get().qty == 2 and order.notes.get().body == "Please wrap it"
     assert StatusChange.objects.filter(order=order, new_status="in_progress").exists()
@@ -216,12 +216,3 @@ def test_order_list_card_is_one_tap_target_with_only_the_basics(client, item):
     assert card.count("<a ") == 1 and sf("order_detail", order.token) in card
     assert "1 item" in card and "Order total" in card and "In Progress" in card
     assert "sf-oprog" not in card and "Order Again" not in card and "Checklist" not in card
-
-
-def test_order_page_has_copy_button_for_the_messenger_message(client, item, settings, monkeypatch):
-    order = order_as(client, item, notify_via=[])
-    from orders import channels, views
-
-    monkeypatch.setattr(views, "_alert_links", lambda o: [("messenger", "https://m.me/x?ref=y")])
-    page = client.get(sf("order_detail", order.token)).content.decode()
-    assert 'data-copy="#track-msg"' in page and 'id="track-msg"' in page and "sf-oprog" in page

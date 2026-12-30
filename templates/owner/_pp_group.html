@@ -6,6 +6,6 @@
   </div>
   <details class="pp-add" {% if open_add == g.add.prefix %}open{% endif %}>
     <summary>+ Add Another Option{% if g.name %} to {{ g.name }}{% endif %}</summary>
-    {% include "owner/_pp_add_form.html" with form=g.add hide_name=True label="Add This Option" %}
+    {% include "owner/_pp_add_form.html" with form=g.add hide_name=True label="Add Option" %}
   </details>
 </div>

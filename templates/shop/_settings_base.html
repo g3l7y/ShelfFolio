@@ -7,7 +7,7 @@
     <aside class="sf-set-side" aria-label="Settings">
       <div class="sf-set-who">
         <span class="sf-acct-avatar" aria-hidden="true">{{ customer.full_name|slice:":1"|upper }}</span>
-        <div><div class="sf-eyebrow-sf">Settings</div><strong>{{ customer.full_name|truncatechars:22 }}</strong></div>
+        <div><div class="sf-eyebrow-sf">Settings</div><strong>{{ customer.full_name }}</strong></div>
       </div>
       <nav class="sf-set-tabs">
         <a href="{% sfurl 'customer_account' %}" class="{% if tab == 'details' %}active{% endif %}"{% if tab == 'details' %} aria-current="page"{% endif %}>

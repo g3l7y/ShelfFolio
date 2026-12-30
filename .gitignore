@@ -21,3 +21,15 @@ db.sqlite3*
 work/
 .env.*
 !.env.example
+
+# Local Vercel metadata and private image reference packs
+.vercel/
+.env.local
+.env.*.local
+/reports/gemini_reference_pack_*/
+/reports/gemini_reference_pack_*.zip
+/reports/gemini_correction_prompts_*.txt
+/reports/product_image_gallery/
+/reports/product_image_gallery.zip
+/reports/remaining_product_images.csv
+/reports/variant_brand_audit.csv

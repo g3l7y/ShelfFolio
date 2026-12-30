@@ -106,7 +106,7 @@ def test_social_popup_shows_once_after_signup_and_can_be_ignored(client, store):
     home = client.get(sf("home")).content.decode()
     assert 'id="sf-social"' in home and "Maybe later" in home and "btn-close" in home
     assert 'id="sf-social"' not in client.get(sf("home")).content.decode()  # only once
-    assert Customer.objects.get().messenger == ""  # closing connects nothing
+    assert Customer.objects.get().social_urls == []  # closing connects nothing
 
 
 def test_social_popup_not_shown_to_guests_or_on_login(client, store):
@@ -116,17 +116,18 @@ def test_social_popup_not_shown_to_guests_or_on_login(client, store):
     assert 'id="sf-social"' not in client.get(sf("home")).content.decode()
 
 
-def test_social_save_stores_a_real_username_and_rejects_nonsense(client, store):
+def test_social_save_stores_pasted_links_and_rejects_nonsense(client, store):
     signup(client)
-    r = client.post(sf("customer_social"), {"messenger": "@mia.cruz"})
-    assert r["Location"] == sf("home") and Customer.objects.get().messenger == "mia.cruz"
-    client.post(sf("customer_social"), {"messenger": "not valid!!"})
-    assert Customer.objects.get().messenger == "mia.cruz"
-    assert client.post(sf("customer_social"), {"messenger": "x"}).status_code == 302
+    r = client.post(sf("customer_social"), {"social_urls": "https://www.facebook.com/mia.cruz\ninstagram.com/mia"})
+    assert r["Location"] == sf("home")
+    assert Customer.objects.get().social_urls == ["https://www.facebook.com/mia.cruz", "https://www.instagram.com/mia"]
+    client.post(sf("customer_social"), {"social_urls": "not valid!!"})
+    assert len(Customer.objects.get().social_urls) == 2  # nonsense is refused and nothing changes
+    assert client.post(sf("customer_social"), {"social_urls": "x"}).status_code == 302
 
 
 def test_social_endpoint_needs_login(client, store):
-    r = client.post(sf("customer_social"), {"messenger": "mia.cruz"})
+    r = client.post(sf("customer_social"), {"social_urls": "facebook.com/mia.cruz"})
     assert r["Location"] == sf("customer_login")
 
 
@@ -253,18 +254,18 @@ def cart_and_checkout_page(client, item):
 
 
 def test_checkout_is_prefilled_from_the_account(client, store, item):
-    make_shopper(store, "mia@example.com", username="mia", messenger="mia.cruz")
+    make_shopper(store, "mia@example.com", username="mia", social_urls=["https://www.facebook.com/mia.cruz"])
     client.post(sf("customer_login"), {"username": "mia", "password": PW})
     form = cart_and_checkout_page(client, item).context["form"]
     assert form.initial["name"] == "Mia Cruz" and form.initial["phone"] == "0917 123 4567"
-    assert form.initial["email"] == "mia@example.com" and form.initial["messenger"] == "https://www.facebook.com/mia.cruz"
+    assert form.initial["email"] == "mia@example.com" and form.initial["social_urls"] == ["https://www.facebook.com/mia.cruz"]
     assert (form.initial["street"], form.initial["city"], form.initial["province"]) == (
         "12 Rizal St", "City of Dasmariñas", "Cavite")
 
 
 def test_guest_checkout_has_same_fields_and_works_without_account(client, store, item):
     form = cart_and_checkout_page(client, item).context["form"]
-    for name in ("name", "phone", "email", "messenger", "street", "barangay", "city", "province"):
+    for name in ("name", "phone", "email", "social_urls", "street", "barangay", "city", "province"):
         assert name in form.fields
     assert not form.fields["email"].required
     client.post(sf("checkout"), {"name": "Guest", "phone": "0917 123 4567", "fulfilment": "pickup"})

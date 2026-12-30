@@ -377,7 +377,7 @@ body.sf-theme-midnight .sf-btn-dark:hover { background: #3a4a7c; }
 /* ============================================================
    Character: paper, clips, tabs and a thin gold line (kept from the earlier design)
    ============================================================ */
-body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* no background texture */
 body.sf-theme-midnight { background-image: none; }
 .sf-header { border-bottom: 1px solid var(--sf-gold-line); }
 .sf-brand-name { text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
@@ -587,8 +587,8 @@ a.sf-note:hover { background: var(--sf-surface-2); }
    Everything below sits on top of the styles above; no grid or ruled-line patterns.
    ===================================================================== */
 body {
-  --sf-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .26 0 0 0 0 .16 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --sf-grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .96 0 0 0 0 .85 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sf-grain: linear-gradient(transparent, transparent);
+  --sf-grain-light: linear-gradient(transparent, transparent);
   --sf-shadow-1: 0 1px 1px rgba(40, 34, 12, .06), 0 2px 4px rgba(40, 34, 12, .06);
   --sf-shadow-2: 0 1px 1px rgba(40, 34, 12, .06), 0 3px 6px rgba(40, 34, 12, .08), 0 10px 20px rgba(40, 34, 12, .09);
   --sf-shadow-3: 0 2px 2px rgba(40, 34, 12, .06), 0 8px 12px rgba(40, 34, 12, .09), 0 22px 40px rgba(40, 34, 12, .16);
@@ -980,7 +980,7 @@ body.sf-theme-midnight .sf-toast { background-image: linear-gradient(180deg, #1d
 .sf-otab { padding: .6rem 1.1rem; font-weight: 700; color: var(--sf-text); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -2px; }
 .sf-otab.is-active { border-bottom-color: var(--sf-gold-line); color: var(--sf-primary); }
 .sf-otab:hover:not(.is-locked) { color: var(--sf-primary); }
-.sf-otab.is-locked { color: #a8a79a; cursor: not-allowed; background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,.03) 6px 12px); }
+.sf-otab.is-locked { color: #a8a79a; cursor: not-allowed; background: rgba(0,0,0,.04); }
 .sf-otab-hint { font-size: .85rem; color: var(--sf-muted); }
 .sf-otab-n { font-size: .72rem; background: var(--sf-tab-cream); border-radius: 999px; padding: .05rem .45rem; margin-left: .25rem; }
 .sf-opanel { padding: .9rem 1rem; }

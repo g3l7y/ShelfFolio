@@ -17,8 +17,19 @@
     <div class="pd-actions">
       <button type="button" class="pd-btn pd-btn-main" id="pd-print">Print</button>
       <button type="button" class="pd-btn" id="pd-image">Save as image</button>
+      {% if editable %}<button type="button" class="pd-btn" id="pd-add-toggle" aria-expanded="false" aria-controls="pd-add">+ Add Product</button>{% endif %}
     </div>
     <p class="pd-help" id="pd-status" role="status" aria-live="polite">Press <strong>Print</strong> to print this page, or <strong>Save as image</strong> to download a picture you can keep or send.</p>
+    {% if editable %}
+    <form id="pd-add" class="pd-add" hidden data-url="{{ add_url }}">
+      <label>Category<select name="category" required>{% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select></label>
+      <label>Product<input name="name" maxlength="200" required placeholder="Name"></label>
+      <label>Size or Pack<input name="size" maxlength="120" placeholder="Optional"></label>
+      <label>Price<input name="price" inputmode="decimal" placeholder="Optional"></label>
+      <button class="pd-btn pd-btn-main" type="submit">Add</button>
+    </form>
+    <p class="pd-help pd-edit-help">Click any name, size or price on the list to change it. Changes save to your products as you go.</p>
+    {% endif %}
   </header>
 
   <main id="doc" class="pd-paper" tabindex="-1">
@@ -34,10 +45,10 @@
       <h2>{{ section.heading }}</h2>
       {% if section.trows %}
       <table class="pd-table">
-        <thead><tr>{% for col in section.columns %}<th scope="col" class="pd-{{ col.align }}" style="width:{{ col.pct }}%">{{ col.label }}</th>{% endfor %}</tr></thead>
+        <thead><tr>{% for col in section.columns %}<th scope="col" class="pd-{{ col.align }}" style="width:{{ col.pct }}%">{{ col.label }}</th>{% endfor %}{% if editable %}<th class="pd-remove-cell" scope="col">Remove</th>{% endif %}</tr></thead>
         <tbody>
-        {% for cells in section.trows %}
-          <tr>{% for c in cells %}<td class="pd-{{ c.align }}">{% if c.box %}<span class="pd-box" aria-hidden="true"></span>{% else %}{% if c.main %}<span class="pd-main">{{ c.main }}</span>{% endif %}{% if c.sub %}<span class="pd-sub">{{ c.sub }}</span>{% endif %}{% endif %}</td>{% endfor %}</tr>
+        {% for row in section.trows %}
+          <tr{% if editable and row.vid %} data-vid="{{ row.vid }}" data-pid="{{ row.pid }}"{% endif %}>{% for c in row.cells %}<td class="pd-{{ c.align }}" data-label="{{ c.label }}">{% if c.box %}<span class="pd-box" aria-hidden="true"></span>{% elif editable and row.vid and c.key == "name" %}<span class="pd-main pd-edit" contenteditable="plaintext-only" role="textbox" aria-label="Item name" data-field="name" data-si="{{ forloop.parentloop.parentloop.counter0 }}" data-ri="{{ forloop.parentloop.counter0 }}" data-ci="{{ forloop.counter0 }}" spellcheck="false">{{ c.main }}</span>{% elif editable and row.vid and c.key == "size" %}<span class="pd-main pd-edit" contenteditable="plaintext-only" role="textbox" aria-label="Size or pack" data-field="size" data-si="{{ forloop.parentloop.parentloop.counter0 }}" data-ri="{{ forloop.parentloop.counter0 }}" data-ci="{{ forloop.counter0 }}" spellcheck="false">{{ c.main }}</span>{% elif editable and row.vid and c.key == "price" %}<span class="pd-main pd-edit" contenteditable="plaintext-only" role="textbox" aria-label="Pack price" data-field="pack_price" data-ph="Price" data-si="{{ forloop.parentloop.parentloop.counter0 }}" data-ri="{{ forloop.parentloop.counter0 }}" data-ci="{{ forloop.counter0 }}" spellcheck="false">{{ c.main }}</span><span class="pd-sub pd-edit" contenteditable="plaintext-only" role="textbox" aria-label="Per piece price" data-field="piece_price" data-ph="each" data-si="{{ forloop.parentloop.parentloop.counter0 }}" data-ri="{{ forloop.parentloop.counter0 }}" data-ci="{{ forloop.counter0 }}" spellcheck="false">{{ c.sub }}</span>{% else %}{% if c.main %}<span class="pd-main">{{ c.main }}</span>{% endif %}{% if c.sub %}<span class="pd-sub">{{ c.sub }}</span>{% endif %}{% endif %}</td>{% endfor %}{% if editable and row.vid %}<td class="pd-remove-cell"><button type="button" class="pd-remove" aria-label="Remove product" title="Remove product">×</button></td>{% endif %}</tr>
         {% endfor %}
         </tbody>
       </table>
@@ -53,5 +64,7 @@
 
   {{ doc_json|json_script:"doc-data" }}
   <script src="{% static_v 'js/printdoc.js' %}"></script>
+  {% if editable %}<meta name="pd-save-url" content="{{ save_url }}"><meta name="pd-remove-url" content="{{ remove_url }}"><meta name="pd-csrf" content="{{ csrf_token }}">
+  <script src="{% static_v 'js/printdoc-edit.js' %}"></script>{% endif %}
 </body>
 </html>

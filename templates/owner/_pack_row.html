@@ -21,10 +21,10 @@
       <div class="col-12"><details class="sf-note"><summary class="small text-muted">Private Note</summary>
         {% include "owner/_field.html" with field=f.internal_note %}</details></div>
       {% if not f.instance.pk %}<div class="col-12 d-flex gap-2">
-        <button type="submit" class="btn btn-sm btn-primary py-0">{% if add_slot %}Add This Option{% else %}Add This Variant{% endif %}</button>
+        <button type="submit" class="btn btn-sm btn-primary py-0">{% if add_slot %}Add Option{% else %}Add Variant{% endif %}</button>
         <button type="button" class="btn btn-sm btn-outline-secondary py-0 sf-cancel">Cancel</button>
       </div>{% endif %}
-      {% if f.instance.pk %}<div class="col-12"><a class="btn btn-sm btn-outline-danger py-0" href="{% url 'owner:variant_remove' f.instance.pk %}">Remove This Option</a></div>{% endif %}
+      {% if f.instance.pk %}<div class="col-12"><a class="btn btn-sm btn-outline-danger py-0" href="{% url 'owner:variant_remove' f.instance.pk %}">Remove Option</a></div>{% endif %}
     </div>
   </div>
 </details>

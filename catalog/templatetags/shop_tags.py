@@ -104,3 +104,28 @@ def static_v(path):
         except OSError:
             pass
     return url
+
+@register.simple_tag(takes_context=True)
+def page_links(context, page, param="page"):
+    request = context["request"]
+    def url(number=None, size=None):
+        params = request.GET.copy()
+        params.pop("open", None)
+        if number is not None:
+            params[param] = number
+            params.setdefault("per_page", page.paginator.per_page)
+        if size is not None:
+            params["per_page"] = size
+            params.pop(param, None)
+        return "?" + params.urlencode()
+    links = []
+    for number in page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1):
+        links.append({"label": number, "url": url(number) if isinstance(number, int) else "", "current": number == page.number})
+    return {
+        "links": links,
+        "previous": url(page.previous_page_number()) if page.has_previous() else "",
+        "next": url(page.next_page_number()) if page.has_next() else "",
+        "first": page.start_index(), "last": page.end_index(),
+        "sizes": [{"label": n, "url": url(size=n), "current": n == page.paginator.per_page}
+                  for n in getattr(page, "available_sizes", (10, 20))],
+    }

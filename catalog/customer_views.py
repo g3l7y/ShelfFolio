@@ -7,7 +7,6 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from accounts.handles import facebook_url
 
 import time
 
@@ -15,7 +14,7 @@ from django.core.cache import cache
 from django.http import JsonResponse
 from django.utils import timezone
 
-from orders import channels, ratelimit
+from orders import ratelimit
 
 from . import credentials, shopper_emails, shoppers
 from .customer_forms import (
@@ -180,11 +179,10 @@ def customer_account(request, business):
     if not request.customer:
         return redirect(f"{_url(request, 'customer_login')}?next={request.path}")
     customer = request.customer
-    fields = ("full_name", "street", "barangay", "city", "province", "messenger")
+    fields = ("full_name", "street", "barangay", "city", "province", "social_urls")
     form = CustomerProfileForm(
         request.POST or None, business=business, customer=customer,
-        initial={**{f: getattr(customer, f) for f in fields},
-                 "messenger": facebook_url(customer.messenger) if customer.messenger else ""},
+        initial={f: getattr(customer, f) for f in fields},
     )
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -467,16 +465,15 @@ def customer_forgot(request, business):
 
 # ----------------------------------------------------------------------------- Settings > Preferences
 
-# (field, title, description). Messenger only appears when the store has Messenger connected.
+# (field, title, description)
 PREFERENCES = [
     ("pref_order_email", "Order updates by email", "Emails when your order is received, ready to confirm, packed or on its way."),
-    ("pref_order_messenger", "Order updates on Facebook Messenger", "Order updates sent to your Messenger."),
     ("pref_news", "Promotions and new products", "Emails about sales, promos and new items in the store."),
 ]
 
 
 def _visible_preferences():
-    return [p for p in PREFERENCES if p[0] != "pref_order_messenger" or channels.meta_configured()]
+    return list(PREFERENCES)
 
 
 @storefront
@@ -508,17 +505,17 @@ def customer_preferences(request, business):
 @storefront
 @require_POST
 def customer_social(request, business):
-    """Save the Messenger/Facebook @username typed in the optional social pop-up."""
+    """Save the profile links pasted in the optional social pop-up."""
     customer = request.customer
     if not customer:
         return redirect(_url(request, "customer_login"))
     form = CustomerSocialForm(request.POST)
     if form.is_valid():
-        customer.messenger = form.cleaned_data["messenger"]
-        customer.save(update_fields=["messenger"])
-        messages.success(request, "Thank you! Your Facebook link was saved.")
+        customer.social_urls = form.cleaned_data["social_urls"]
+        customer.save(update_fields=["social_urls"])
+        messages.success(request, "Thank you! Your links were saved.")
     else:
-        messages.error(request, " ".join(form.errors.get("messenger", ["Please check the link."])))
+        messages.error(request, " ".join(form.errors.get("social_urls", ["Please check the links."])))
     return redirect(_home(request))
 
 

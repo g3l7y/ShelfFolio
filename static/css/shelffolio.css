@@ -449,8 +449,8 @@ label.card[for^="tpl-"]:hover .rounded { height: 4.2rem !important; }
    Landing, sign-up / log-in and the owner area. No grid or ruled-line patterns.
    ===================================================================== */
 :root {
-  --sf-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .38 0 0 0 0 .28 0 0 0 0 .16 0 0 0 .15 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --sf-grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .93 0 0 0 0 .8 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sf-grain: linear-gradient(transparent, transparent);
+  --sf-grain-light: linear-gradient(transparent, transparent);
   --sf-gold-grad: linear-gradient(180deg, #e8cf92 0%, #c9a45c 55%, #a8843f 100%);
   --sh-1: 0 1px 1px rgba(46, 10, 13, .06), 0 2px 5px rgba(46, 10, 13, .06);
   --sh-2: 0 1px 1px rgba(46, 10, 13, .06), 0 4px 8px rgba(46, 10, 13, .08), 0 14px 26px rgba(46, 10, 13, .1);
@@ -491,7 +491,7 @@ body.sf-app, body.sf-platform {
 .sf-nav-top .sf-logo-img { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }
 
 /* hero: grain, light pools, glass sample shop */
-.sf-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--sf-grain-light); opacity: .9; mix-blend-mode: soft-light; }
+.sf-hero::before { content: none; }
 .sf-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7rem; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(24, 4, 6, .5)); }
 .sf-hero h1 { text-shadow: 0 2px 2px rgba(0, 0, 0, .3), 0 12px 36px rgba(0, 0, 0, .4); }
 .sf-hero .badge { background: rgba(255, 255, 255, .06) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 4px 14px rgba(0, 0, 0, .2); backdrop-filter: blur(4px); }
@@ -651,3 +651,24 @@ a.sf-feature:hover { transform: translateY(-6px); box-shadow: 0 2px 2px rgba(46,
 .sf-app a.sf-builder:not(.btn), .sf-platform a.sf-builder:not(.btn) { color: #e6cf9b; font-weight: 700; white-space: nowrap; }
 .sf-app a.sf-builder:not(.btn):hover, .sf-platform a.sf-builder:not(.btn):hover { color: #fff; }
 .sf-footer .sf-builder-line { font-size: inherit; }
+
+/* ---- Owner Categories page */
+.cat-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.cat-add { display: flex; gap: .5rem; flex: 1 1 22rem; max-width: 32rem; padding: .6rem; background: var(--sf-paper); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); box-shadow: var(--sh-1); }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; }
+.cat-card { background: var(--sf-paper); border: 1px solid var(--sf-line); border-top: 4px solid var(--sf-maroon); border-radius: var(--sf-radius); box-shadow: var(--sh-1), var(--sh-edge); padding: .9rem 1rem; display: flex; flex-direction: column; gap: .7rem; }
+.cat-top { display: flex; align-items: center; gap: .6rem; }
+.cat-num { width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--sf-maroon); color: #fff; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.cat-count { flex: 1; font-size: .9rem; color: var(--sf-muted); }
+.cat-count strong { color: var(--sf-ink); font-size: 1.05rem; }
+.cat-move { display: flex; gap: .3rem; }
+.cat-rename { display: flex; gap: .5rem; }
+.cat-rename input { font-weight: 700; }
+.cat-delete summary { cursor: pointer; font-size: .85rem; color: #b3261e; font-weight: 700; }
+.cat-delete-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; }
+@media (max-width: 575.98px) { .cat-grid { grid-template-columns: 1fr; } }
+
+/* Owner preferences: province -> city picker rows */
+.area-row { display: grid; grid-template-columns: 1fr; gap: .35rem; padding: .55rem; margin-bottom: .5rem; background: var(--sf-ivory); border: 1px solid var(--sf-line); border-radius: var(--sf-radius); }
+.area-lbl { font-size: .78rem; font-weight: 700; color: var(--sf-muted); text-transform: uppercase; letter-spacing: .04em; }
+.area-del { justify-self: start; }

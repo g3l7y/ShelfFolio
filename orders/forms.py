@@ -3,11 +3,12 @@ from decimal import Decimal
 
 from django import forms
 
+from accounts.socials import SocialLinksField
 from catalog.address_forms import AddressFields
 
 from .models import Order, OrderSettings
 from .notify import SHOPPER_CHANNELS
-from .services import assess, blocked_message, clean_handle
+from .services import assess, blocked_message
 
 
 def _style(form):
@@ -47,13 +48,12 @@ class CheckoutForm(AddressFields, Honeypot):
     name = forms.CharField(label="Your name", max_length=120)
     phone = forms.CharField(label="Mobile number", max_length=40)
     email = forms.EmailField(label="Email (optional)", required=False, max_length=120)
-    messenger = forms.CharField(label="Facebook / Messenger profile link", required=False, max_length=300,
-                                widget=forms.TextInput(attrs={"placeholder": "https://www.facebook.com/your.name", "inputmode": "url"}))
+    social_urls = SocialLinksField(label="Social media links")
     fulfilment = forms.ChoiceField(choices=Order.Fulfilment.choices, widget=forms.RadioSelect, initial="pickup")
     street = forms.CharField(label="House no. and street", required=False, max_length=200)
     payment = forms.ChoiceField(
         label="How will you pay?", required=False, widget=forms.RadioSelect,
-        choices=[("in_person", "Pay in person"), ("cod", "Cash on delivery"), ("online", "Pay online first")],
+        choices=[("in_person", "Pay in Person"), ("cod", "Cash on Delivery"), ("online", "Pay Online First")],
     )
     notes = forms.CharField(
         label="Notes for the store (optional)", required=False, max_length=2000,
@@ -75,20 +75,13 @@ class CheckoutForm(AddressFields, Honeypot):
             choices.append(("delivery", "Delivery"))
         self.fields["fulfilment"].choices = choices
         _style(self)
-        self.fields["messenger"].label_hint = "Optional. So the store can contact you about your orders."
+        self.fields["social_urls"].label_hint = "Optional. So the store can contact you about your order."
+        self.fields["social_urls"].widget.attrs["rows"] = 2
+        self.fields["social_urls"].help_text = "Paste a link to your Facebook, Instagram or other profile, one on each line. The store taps it to reach you."
         self.fields["website"].label = "Leave this empty"
-        from . import channels
-
-        if not channels.meta_configured():  # automatic Messenger is optional and off
-            self.fields["notify_via"].choices = [c for c in self.fields["notify_via"].choices if c[0] == "email"]
 
     def clean_phone(self):
         return clean_phone(self.cleaned_data["phone"])
-
-    def clean_messenger(self):
-        from accounts.handles import clean_profile_link
-
-        return clean_profile_link(self.cleaned_data["messenger"])
 
     def clean(self):
         data = super().clean()
@@ -136,7 +129,7 @@ class ContactForm(Honeypot):
 
 class TrackForm(Honeypot):
     reference = forms.CharField(label="Order number", required=False, max_length=12)
-    phone = forms.CharField(label="Mobile number used on the order", required=False, max_length=40)
+    phone = forms.CharField(label="Mobile number", required=False, max_length=40)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -147,7 +140,7 @@ class TrackForm(Honeypot):
         data["reference"] = (data.get("reference") or "").strip().upper()
         data["phone"] = (data.get("phone") or "").strip()
         if not data["reference"] and not data["phone"]:
-            raise forms.ValidationError("Enter your order number or your mobile number.")
+            raise forms.ValidationError("Enter your order number or your mobile number (either one is enough).")
         return data
 
 
@@ -156,6 +149,8 @@ class ShopperAddForm(forms.Form):
 
     item_name = forms.CharField(label="Item to add", required=False, max_length=200)
     qty = forms.IntegerField(label="Quantity", required=False, min_value=1, max_value=999, initial=1)
+    unit = forms.CharField(label="Unit", required=False, max_length=40)
+    variant = forms.CharField(required=False, max_length=12, widget=forms.HiddenInput)
     note = forms.CharField(label="Note", required=False, max_length=2000, widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, **kwargs):
@@ -169,6 +164,14 @@ class ShopperAddForm(forms.Form):
         if data.get("item_name") and not data.get("qty"):
             data["qty"] = 1
         return data
+
+
+class ReceiptProblemForm(forms.Form):
+    reason = forms.CharField(
+        label="What went wrong?", max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        error_messages={"required": "Please tell the store what is missing or wrong."},
+    )
 
 
 class DeclineForm(forms.Form):
@@ -189,6 +192,8 @@ class OwnerItemForm(forms.Form):
     name = forms.CharField(label="Item name", max_length=250)
     detail = forms.CharField(label="Size or details", required=False, max_length=200)
     qty = forms.IntegerField(label="Qty", min_value=1, max_value=999, initial=1)
+    unit = forms.CharField(label="Unit", required=False, max_length=40)
+    variant = forms.CharField(required=False, max_length=12, widget=forms.HiddenInput)
     unit_price = forms.DecimalField(label="Price each (optional)", required=False, min_value=Decimal("0.01"), max_digits=10, decimal_places=2)
 
     def __init__(self, *args, **kwargs):
@@ -203,7 +208,7 @@ class OrderSettingsForm(forms.ModelForm):
         labels = {
             "allow_pickup": "Allow pickup",
             "allow_delivery": "Allow delivery",
-            "local_areas": "Free-delivery towns (one per line)",
+            "local_areas": "Free-delivery places",
             "local_fee": "Delivery fee inside those towns",
             "local_estimate": "Estimate inside those towns",
             "outside_fee": "Delivery fee outside (leave empty if you will tell each shopper)",
@@ -212,19 +217,18 @@ class OrderSettingsForm(forms.ModelForm):
             "pickup_address": "Pickup address (required while pickup is on: where shoppers collect their orders)",
             "pickup_hours": "Pickup hours (required while pickup is on, for example Mon to Sat, 9 AM to 6 PM)",
             "pickup_notes": "Pickup instructions (optional, for example: ask for Ana at the front desk)",
-            "allow_outside": "Allow orders from outside my area",
+            "allow_outside": "Allow orders and delivery outside my area",
             "outside_delivered_by": "Delivery outside your home area",
             "delivery_platform": "Delivery platform name",
             "accept_online": "Accept online payment (GCash, bank transfer or card)",
             "accept_cod": "Accept cash on delivery",
+            "accept_online_local": "Also let shoppers inside my area (and pickup) pay online first",
             "outside_pay_note": "Note to shoppers about payment (optional)",
             "notify_email": "Email me about orders",
             "notify_email_to": "Email address",
-            "notify_messenger": "Message me on Messenger",
-            "messenger_handle": "Facebook / Messenger name",
         }
         widgets = {
-            "local_areas": forms.Textarea(attrs={"rows": 2}),
+            "local_areas": forms.Textarea(attrs={"rows": 3, "hidden": True}),
             "limit_areas": forms.Textarea(attrs={"rows": 2}),
             "outside_pay_note": forms.Textarea(attrs={"rows": 3, "placeholder": "Example: Lalamove collects the cash and I receive it from them after the delivery."}),
             "outside_delivered_by": forms.RadioSelect,
@@ -232,11 +236,6 @@ class OrderSettingsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from . import channels
-
-        if not channels.meta_configured():  # hidden unless a Meta page token is configured
-            for name in ("notify_messenger", "messenger_handle"):
-                del self.fields[name]
         for name in ("outside_delivered_by", "delivery_platform"):
             self.fields[name].required = False  # a missing value keeps the safe default below
         _style(self)
@@ -257,6 +256,8 @@ class OrderSettingsForm(forms.ModelForm):
                 and data.get("outside_delivered_by") == OrderSettings.DeliveredBy.PLATFORM \
                 and not (data.get("outside_pay_note") or "").strip():
             self.add_error("outside_pay_note", "Explain how the delivery platform gives you the cash, so shoppers know what to expect.")
+        if not (data.get("local_areas") or "").strip():
+            self.add_error("local_areas", "Pick your town (province first, then city) so ShelfFolio knows where your delivery area is.")
         if data.get("allow_pickup"):
             if not (data.get("pickup_address") or "").strip():
                 self.add_error("pickup_address", "Enter the address where shoppers collect their orders, or turn pickup off.")
@@ -264,12 +265,6 @@ class OrderSettingsForm(forms.ModelForm):
                 self.add_error("pickup_hours", "Enter your pickup hours so shoppers know when to come.")
         if not data.get("allow_pickup") and not data.get("allow_delivery"):
             raise forms.ValidationError("Turn on pickup, delivery, or both.")
-        for flag, field, label in [x for x in (
-            ("notify_email", "notify_email_to", "an email address"),
-            ("notify_messenger", "messenger_handle", "your Messenger name"),
-        ) if x[0] in self.fields]:
-            if data.get(flag) and not data.get(field):
-                self.add_error(field, f"Enter {label}, or turn this off.")
-        if "messenger_handle" in self.fields and data.get("messenger_handle"):
-            data["messenger_handle"] = clean_handle(data["messenger_handle"])
+        if data.get("notify_email") and not data.get("notify_email_to"):
+            self.add_error("notify_email_to", "Enter an email address, or turn this off.")
         return data

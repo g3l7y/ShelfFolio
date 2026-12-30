@@ -10,14 +10,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from accounts.handles import facebook_url
+from config.pagination import paginate_list
 from catalog import cart
 from catalog.models import Product, Variant
 from catalog.templatetags.shop_tags import sf_reverse
 from catalog.views import storefront
 
-from . import channels, notify, printdocs, ratelimit, services
-from .meta_webhook import order_link_ref
+from . import notify, printdocs, ratelimit, services
 from .forms import CheckoutForm, ContactForm, DeclineForm, ShopperAddForm, TrackForm
 from .models import ContactMessage, Order, OrderItem, OrderNote, OrderSettings
 from .notify import SHOPPER_CHANNELS
@@ -51,10 +50,7 @@ def _get_order(business, token):
 
 def _preferred_updates(customer):
     """How a logged-in shopper asked to be told about orders (only the ways that can work)."""
-    via = ["email"] if customer.pref_order_email else []
-    if customer.pref_order_messenger and channels.meta_configured():
-        via.append("messenger")
-    return via
+    return ["email"] if customer.pref_order_email else []
 
 
 @storefront
@@ -71,9 +67,9 @@ def checkout(request, business):
     customer = request.customer
     initial = {"fulfilment": "pickup" if s.allow_pickup else "delivery", "notify_via": ["email"] if customer and customer.pref_order_email else []}
     if customer:
-        # The same details an account holds: name, number, email, Facebook and saved address.
+        # The same details an account holds: name, number, email, social links and saved address.
         initial.update(name=customer.full_name, phone=customer.phone, email=customer.email,
-                       messenger=facebook_url(customer.messenger) if customer.messenger else "", street=customer.street,
+                       social_urls=customer.social_urls, street=customer.street,
                        barangay=customer.barangay, city=customer.city, province=customer.province)
     saved_via = _preferred_updates(customer) if customer else []
     if request.method == "POST":
@@ -88,6 +84,7 @@ def checkout(request, business):
             order = services.place_order(business, lines, form.cleaned_data, customer)
             cart.remove_many(request.session, business, [line["key"] for line in lines])
             _remember(request, order)
+            request.session["placed_order"] = order.token  # the order page shows the "order placed" pop-up once
             notify.order_placed(order, request)
             messages.success(request, f"Order {order.reference} placed. Keep this page's link to follow your order.")
             return redirect(sf_reverse(request, "order_detail", order.token))
@@ -183,13 +180,18 @@ def my_orders(request, business, default_tab="track"):
                 form.add_error(None, TOO_MANY)
             elif form.is_valid():
                 reference, phone = form.cleaned_data["reference"], form.cleaned_data["phone"]
-                qs = _with_items(Order.objects.filter(business=business))
+                # Either one is enough: an order shows when its number OR its mobile number matches,
+                # even if the other box was filled in wrongly.
+                by_number = []
                 if reference:
-                    qs = qs.filter(reference=reference)
-                found = [o for o in qs if not phone or _same_phone(o.phone, phone)]
-                if not reference:  # a number alone finds many orders: show the current ones
-                    hidden_done = len([o for o in found if o.is_final])
-                    found = [o for o in found if not o.is_final]
+                    by_number = list(_with_items(Order.objects.filter(business=business, reference=reference)))
+                by_phone = []
+                if phone:
+                    by_phone = [o for o in _with_items(Order.objects.filter(business=business)) if _same_phone(o.phone, phone)]
+                found = list(by_number)
+                extra = [o for o in by_phone if o not in found]
+                hidden_done = len([o for o in extra if o.is_final])
+                found += [o for o in extra if not o.is_final]  # a number alone finds many: only current ones
                 found.sort(key=lambda o: o.created_at, reverse=True)
                 for o in found:
                     _remember(request, o)
@@ -199,8 +201,9 @@ def my_orders(request, business, default_tab="track"):
     preparing = [o for o in current if o.status in (Order.Status.IN_PROGRESS, Order.Status.PREPARING)]
     receive = [o for o in current if o not in preparing]
     shown = {"track": current, "preparing": preparing, "receive": receive, "history": history}[tab]
+    shown_page = paginate_list(request, shown, sizes=(8, 15))
     return _protect(render(request, "shop/my_orders.html", {
-        "shown": shown, "preparing": preparing, "receive": receive,
+        "shown": shown_page, "orders_page": shown_page, "preparing": preparing, "receive": receive,
         "tab": tab, "form": form, "matches": matches, "hidden_done": hidden_done,
         "current": current, "history": history,
     }), referrer="same-origin")
@@ -244,23 +247,18 @@ def _same_phone(a, b):
     return bool(a and b) and a[-9:] == b[-9:]
 
 
-def _alert_links(order):
-    """Link buttons for Messenger alerts the shopper chose but has not linked yet."""
-    chosen = {c for c in order.notify_via.split(",") if c}
-    urls = services.link_urls(order)
-    linked = set(order.contacts.values_list("channel", flat=True))
-    return [(c, urls[c]) for c in ("messenger",) if c in chosen and c in urls and c not in linked]
-
-
 @storefront
 @never_cache
 def order_detail(request, business, token):
     order = _get_order(business, token)
     _remember(request, order)
+    just_placed = request.session.pop("placed_order", None) == order.token
     ctx = {
         "order": order, "add_form": ShopperAddForm(), "decline_form": DeclineForm(),
         "order_settings": OrderSettings.for_business(business),
-        "alert_links": _alert_links(order), "messenger_code": order_link_ref(order),
+        "just_placed": just_placed,
+        "extra_pay_options": services.assess(OrderSettings.for_business(business), order.fulfilment, order.city, order.province)["pay_options"] if order.needs_extra_payment else [],
+        "follow_links": business.social_links,
     }
     return _protect(render(request, "shop/order_detail.html", ctx), referrer="same-origin")
 
@@ -280,6 +278,15 @@ def _back(request, order):
 
 
 @storefront
+@never_cache
+def item_suggest(request, business):
+    """Suggestions while a shopper types an item to add to their order."""
+    from django.http import JsonResponse
+
+    return JsonResponse({"results": services.suggest_items(business, request.GET.get("q", ""))})
+
+
+@storefront
 @require_POST
 def order_add(request, business, token):
     order = _get_order(business, token)
@@ -296,8 +303,16 @@ def order_add(request, business, token):
     d = form.cleaned_data
     parts = []
     if d.get("item_name"):
-        OrderItem.objects.create(order=order, name=d["item_name"], qty=d["qty"], added_by=OrderItem.AddedBy.SHOPPER)
-        parts.append(f"{d['qty']} x {d['item_name']}")
+        unit = (d.get("unit") or "").strip()
+        variant, price = services.resolve_item(business, d["item_name"], d.get("variant"), unit)
+        if variant:  # a real product of the store: its name, size and price come from the catalog
+            detail = ", ".join(x for x in (variant.label if variant.label != "Standard" else "", unit) if x)
+            OrderItem.objects.create(order=order, variant=variant, product=variant.product, name=variant.product.name, detail=detail,
+                                     qty=d["qty"], unit_price=price, price_shown=price is not None, added_by=OrderItem.AddedBy.SHOPPER)
+            d["item_name"] = variant.product.name
+        else:  # not in the shop: the store sets the price
+            OrderItem.objects.create(order=order, name=d["item_name"], detail=unit, qty=d["qty"], added_by=OrderItem.AddedBy.SHOPPER)
+        parts.append(f"{d['qty']} {unit + ' ' if unit else ''}x {d['item_name']}".replace("  ", " "))
     if d.get("note"):
         OrderNote.objects.create(order=order, who=OrderNote.Who.SHOPPER, body=d["note"])
         parts.append(f"note \"{d['note'][:120]}\"")
@@ -337,6 +352,88 @@ def order_confirm(request, business, token):
     OrderNote.objects.create(order=order, who=OrderNote.Who.SHOPPER, body=f"Declined the prepared order: {reason}")
     notify.shopper_decided(order, False, reason, request)
     messages.info(request, "We told the owner. They will get back to you.")
+    return _back(request, order)
+
+
+@storefront
+@require_POST
+def order_received(request, business, token):
+    """After delivery (or pickup) the shopper says it all arrived, or reports a missing item or other problem."""
+    order = _get_order(business, token)
+    if order.status != Order.Status.DELIVERED or order.receipt_state not in ("", "resolved", "resending"):
+        messages.error(request, "There is nothing to confirm on this order right now.")
+        return _back(request, order)
+    what = "picked up" if order.is_pickup else "received"
+    if request.POST.get("decision") == "received":
+        order.receipt_state = "received"
+        order.owner_seen = False
+        order.save(update_fields=["receipt_state", "owner_seen", "updated_at"])
+        OrderNote.objects.create(order=order, who=OrderNote.Who.SYSTEM, body=f"The shopper confirmed the order was {what} complete.")
+        notify.shopper_received(order, True, request=request)
+        messages.success(request, "Thank you! We told the store you got your order.")
+        return _back(request, order)
+    picked = {int(x) for x in request.POST.getlist("items") if x.isdigit()}
+    missing = [i for i in order.active_items if i.pk in picked]
+    details = (request.POST.get("reason") or "").strip()[:2000]
+    if not missing and not details:
+        messages.error(request, "Please pick the items you did not receive, or tell the store what is wrong.")
+        return _back(request, order)
+    parts = []
+    if missing:
+        parts.append("Not received: " + ", ".join(f"{i.qty} x {i.name}" for i in missing) + ".")
+    if details:
+        parts.append(details)
+    reason = " ".join(parts)
+    order.receipt_state = "problem"
+    order.owner_seen = False
+    order.save(update_fields=["receipt_state", "owner_seen", "updated_at"])
+    OrderNote.objects.create(order=order, who=OrderNote.Who.SHOPPER, body=f"Problem with the order: {reason}")
+    notify.shopper_received(order, False, reason, request)
+    messages.info(request, "We told the store. They will get back to you.")
+    return _back(request, order)
+
+
+@storefront
+@require_POST
+def order_refund(request, business, token):
+    """The shopper says whether the refund the store promised has reached them."""
+    order = _get_order(business, token)
+    if order.status != Order.Status.DELIVERED or order.receipt_state != "refunded":
+        messages.error(request, "There is no refund to confirm on this order.")
+        return _back(request, order)
+    if request.POST.get("decision") == "got":
+        order.receipt_state = "refunddone"
+        order.owner_seen = False
+        order.save(update_fields=["receipt_state", "owner_seen", "updated_at"])
+        OrderNote.objects.create(order=order, who=OrderNote.Who.SYSTEM, body="The shopper confirmed they got the refund.")
+        notify.shopper_refund(order, True, request)
+        messages.success(request, "Thank you! We told the store you got your refund.")
+    else:
+        order.owner_seen = False
+        order.save(update_fields=["owner_seen", "updated_at"])
+        OrderNote.objects.create(order=order, who=OrderNote.Who.SHOPPER, body="I have not received my refund yet.")
+        notify.shopper_refund(order, False, request)
+        messages.info(request, "We told the store you have not received it yet.")
+    return _back(request, order)
+
+
+@storefront
+@require_POST
+def order_extra_payment(request, business, token):
+    """Items were added after the shopper paid online: they choose how to pay for those."""
+    order = _get_order(business, token)
+    settings_obj = OrderSettings.for_business(business)
+    allowed = {v for v, _l in services.assess(settings_obj, order.fulfilment, order.city, order.province)["pay_options"]}
+    choice = request.POST.get("method")
+    if not order.needs_extra_payment or choice not in allowed:
+        messages.error(request, "Please choose one of the ways to pay.")
+        return _back(request, order)
+    order.extra_payment = choice
+    order.owner_seen = False
+    order.save(update_fields=["extra_payment", "owner_seen", "updated_at"])
+    OrderNote.objects.create(order=order, who=OrderNote.Who.SYSTEM, body=f"The shopper will pay for the added items by: {order.extra_payment_label}.")
+    notify.shopper_extra_payment(order, request)
+    messages.success(request, "Thank you! The store will pack your order next.")
     return _back(request, order)
 
 

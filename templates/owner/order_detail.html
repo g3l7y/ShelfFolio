@@ -3,26 +3,105 @@
 {% block title %}Order {{ order.reference }}{% endblock %}
 {% block content %}
 <link href="{% static_v 'css/orders.css' %}" rel="stylesheet">
+<link href="{% static_v 'css/item-suggest.css' %}" rel="stylesheet">
 <div class="oo-wrap">
-<a class="btn oo-navy" href="{% url 'owner:orders' %}">&lsaquo; All Orders</a>
-<div class="oo-head">
+<a class="oo-back" href="{% url 'owner:orders' %}">&lsaquo; All Orders</a>
+<div class="oo-head oo-head-card">
   <h1 class="h4">Order {{ order.reference }} <span class="oo-pill is-{{ order.status }} align-middle">{{ order.get_status_display }}</span>
   {% if order.status == 'preparing' %}<span class="oo-pill is-{{ order.confirm_state }} align-middle">{{ order.get_confirm_state_display }}</span>{% endif %}</h1>
   <a class="ic ic-print" href="{% url 'owner:order_print' order.pk %}" title="Print or save checklist" aria-label="Print or save checklist">{% include "shop/_icon.html" with name="print" %}</a>
 </div>
+<ol class="oo-steps" aria-label="Order progress">{% for value, label, allowed, why in options %}{% if value != 'cancelled' %}<li class="{% if order.status == value %}is-current{% endif %}"><span>{{ label }}</span></li>{% endif %}{% endfor %}</ol>
 <p class="small text-muted">Placed {{ order.created_at|date:"M j, Y g:i A" }} &middot; {{ order.delivery_label }} ({{ order.estimate }}) &middot; {{ order.payment_label }}</p>
 {% if order.delivery_by == 'platform' %}<div class="alert alert-info py-2 small">This order goes <strong>outside your home area</strong> and is set to be delivered through <strong>{{ order.delivery_platform }}</strong>. ShelfFolio does not book it for you: please arrange the rider yourself.{% if order.payment_method == 'cod' and order.payment_note %} Cash note: {{ order.payment_note }}{% endif %}</div>{% endif %}
 {% if order.payment_method == 'online' %}<div class="alert alert-warning py-2 small">The shopper must <strong>pay online first</strong>. Message them the payment details (GCash, bank or card) and confirm the payment yourself; ShelfFolio does not collect it.</div>{% endif %}
 
+{% if order.status == 'delivered' and order.receipt_state == 'problem' %}<section class="oo-card is-new" id="oo-problem"><div class="oo-card-body">
+  <h2 class="h6 text-danger">The shopper reported a problem</h2>
+  <p class="small mb-3">Read what they wrote under Notes and Messages. Then choose what you will do, and the shopper is told.</p>
+  <form method="post" action="{% url 'owner:order_problem' order.pk %}" id="oo-problem-form">{% csrf_token %}
+    <div class="oo-choices" role="radiogroup" aria-label="What will you do?">
+      <label><input type="radio" name="action" value="resend" required><span><strong>Send the item again</strong><small>Resend the missing or wrong item</small></span></label>
+      <label><input type="radio" name="action" value="refund"><span><strong>Refund</strong><small>Give back the money</small></span></label>
+      <label><input type="radio" name="action" value="resolved"><span><strong>Already fixed</strong><small>Mark the problem as resolved</small></span></label>
+    </div>
+    <div class="oo-choice-field" data-for="resend" hidden>
+      <label class="form-label small fw-bold" for="oo-resend-search">Which items are you sending again? (add them one at a time)</label>
+      <div class="position-relative">
+        <input id="oo-resend-search" type="search" class="form-control" placeholder="Start typing an item name" autocomplete="off" disabled>
+        <div class="oo-resend-list list-group position-absolute w-100 shadow-sm" id="oo-resend-list" style="z-index:5;max-height:220px;overflow:auto" hidden>
+          {% for i in order.active_items %}<button type="button" class="list-group-item list-group-item-action oo-resend-row" data-name="{{ i.name|lower }}" data-text="{{ i.qty }} x {{ i.name }}">{{ i.qty }} x {{ i.name }}</button>{% endfor %}
+          <div class="list-group-item small text-muted" id="oo-resend-none" hidden>No item matches.</div>
+        </div>
+      </div>
+      <div id="oo-resend-chosen" class="d-flex flex-wrap gap-2 mt-2"></div>
+      <label class="form-label small fw-bold mt-2" for="pn-resend">Other details (optional)</label>
+      <input id="pn-resend" class="form-control" maxlength="300" placeholder="For example: replacement for the torn cover" disabled>
+    </div>
+    <div class="oo-choice-field" data-for="refund" hidden><label class="form-label small fw-bold" for="pa">How much (PHP)? Leave empty if not sure</label><input id="pa" name="amount" inputmode="decimal" class="form-control" placeholder="For example: 120" disabled></div>
+    <div class="oo-choice-field" data-for="resolved refund" hidden><label class="form-label small fw-bold" for="pn-other">Message for the shopper (optional)</label><input id="pn-other" class="form-control" maxlength="500" disabled></div>
+    <input type="hidden" name="note" id="pn-value">
+    <button class="btn btn-success w-100 mt-3" type="submit" id="oo-problem-send" disabled>Send</button>
+    <small class="text-muted d-block mt-2">ShelfFolio does not send money or the item for you. This tells the shopper what you decided and saves it on the order.</small>
+  </form>
+  <script>
+  (function () {
+    var f = document.getElementById("oo-problem-form"), send = document.getElementById("oo-problem-send"), val = document.getElementById("pn-value");
+    function update() {
+      var pick = f.querySelector("input[name=action]:checked"), kind = pick ? pick.value : "";
+      f.querySelectorAll(".oo-choice-field").forEach(function (box) {
+        var on = kind && box.dataset["for"].split(" ").indexOf(kind) > -1;
+        box.hidden = !on;
+        box.querySelectorAll("input").forEach(function (i) { i.disabled = !on; });
+      });
+      f.querySelectorAll(".oo-choices label").forEach(function (l) { l.classList.toggle("is-on", l.querySelector("input").checked); });
+      var note = f.querySelector(".oo-choice-field:not([hidden]) input[id^=pn-]");
+      val.value = note ? note.value : "";
+      if (kind === "resend") {
+        var q = (f.querySelector("#oo-resend-search").value || "").trim().toLowerCase(), shown = 0, picked = [];
+        var chosen = f.querySelector("#oo-resend-chosen");
+        chosen.querySelectorAll("[data-text]").forEach(function (c) { picked.push(c.dataset.text); });
+        f.querySelectorAll(".oo-resend-row").forEach(function (r) {
+          var ok = q && r.dataset.name.indexOf(q) > -1 && picked.indexOf(r.dataset.text) < 0; r.hidden = !ok; if (ok) shown++;
+        });
+        f.querySelector("#oo-resend-none").hidden = !(q && shown === 0);
+        f.querySelector("#oo-resend-list").hidden = !q;
+        val.value = (picked.join(", ") + (picked.length && val.value.trim() ? ". " : "") + val.value.trim()).trim();
+        send.disabled = !val.value;
+      } else {
+        send.disabled = !kind;
+      }
+    }
+    f.addEventListener("click", function (e) {
+      var r = e.target.closest(".oo-resend-row"), x = e.target.closest(".oo-resend-x");
+      if (r) {
+        var chip = document.createElement("span"); chip.className = "badge text-bg-light border d-inline-flex align-items-center gap-2"; chip.dataset.text = r.dataset.text;
+        chip.appendChild(document.createTextNode(r.dataset.text));
+        var b = document.createElement("button"); b.type = "button"; b.className = "btn-close btn-close-sm oo-resend-x"; b.setAttribute("aria-label", "Remove"); chip.appendChild(b);
+        f.querySelector("#oo-resend-chosen").appendChild(chip);
+        var sb = f.querySelector("#oo-resend-search"); sb.value = ""; sb.focus(); update();
+      } else if (x) { x.parentNode.remove(); update(); }
+    });
+    f.addEventListener("input", update); f.addEventListener("change", update); update();
+  })();
+  </script>
+  </div></section>
+{% elif order.status == 'delivered' and order.receipt_state == 'resolved' %}<div class="alert alert-success py-2">You marked the problem as resolved. Waiting for the shopper to press Received.</div>
+{% elif order.status == 'delivered' and order.receipt_state == 'resending' %}<div class="alert alert-info py-2">You are resending the item. Waiting for the shopper to press Received.</div>
+{% elif order.status == 'delivered' and order.receipt_state == 'refunded' %}<div class="alert alert-info py-2">You told the shopper about a refund. Waiting for the shopper to say they got it.</div>
+{% elif order.status == 'delivered' and order.receipt_state == 'refunddone' %}<div class="alert alert-success py-2">The shopper confirmed they got the refund.</div>
+{% elif order.status == 'delivered' and order.receipt_state == 'received' %}<div class="alert alert-success py-2">The shopper confirmed they received the order.</div>{% endif %}
+
 {% if order.confirm_state == 'declined' %}<div class="alert alert-danger py-2">The shopper <strong>declined</strong> the prepared order. Read their reason below, fix the list, then ask for confirmation again.</div>{% endif %}
 
-<section class="oo-card oo-next" aria-label="Next step"><div class="oo-card-body">
+{% if order.payment_method == 'online' and order.has_late_items %}<div class="alert alert-warning py-2 small">{% if order.extra_payment %}Added items: the shopper pays by <strong>{{ order.extra_payment_label }}</strong>.{% elif order.confirm_state == 'accepted' %}<strong>Waiting:</strong> the shopper paid online first and must choose how to pay for the added items.{% else %}This order was paid online first. Once the shopper confirms the added items, they choose how to pay for them.{% endif %}</div>{% endif %}
+<section class="oo-card oo-next" id="oo-next" aria-label="Next step"><div class="oo-card-body">
   {% include "shop/_order_steps.html" with o=order %}
   <p class="oo-what">
     {% if order.status == 'in_progress' %}New order. Press Start Preparing when you begin.
     {% elif order.status == 'preparing' and order.confirm_state == 'requested' %}Waiting for the shopper to confirm.
     {% elif order.status == 'preparing' and order.confirm_state == 'accepted' and order.checklist_done %}The shopper confirmed. Pack the order, then press Set to Packed.
-    {% elif order.status == 'preparing' and order.can_request_confirmation %}All items are ticked. Press Confirm below to ask the shopper.
+    {% elif order.status == 'preparing' and order.can_request_confirmation %}All items are prepared. Press Confirm below to ask the shopper.
     {% elif order.status == 'preparing' %}Tick every item below, it saves as you tick.
     {% elif order.status == 'packed' %}Packed. {% if order.is_pickup %}Press the button when it is ready for pickup.{% else %}Press the button when it leaves for delivery.{% endif %}
     {% elif order.status == 'on_delivery' or order.status == 'ready_for_pickup' %}Press the button once the shopper has the order.
@@ -47,55 +126,85 @@
       <li>
         {% if order.status == 'preparing' %}<input class="form-check-input" type="checkbox" name="prepared" value="{{ i.pk }}" id="p{{ i.pk }}" data-autosave {% if i.is_prepared %}checked{% endif %} aria-label="Prepared: {{ i.name }}">{% endif %}
         {% with pic=i.picture %}<img class="so-thumb" src="{% if pic %}{{ pic.url }}{% else %}{% static 'img/placeholder.svg' %}{% endif %}" alt="" width="56" height="56" loading="lazy">{% endwith %}
-        <span class="oo-name"><label for="p{{ i.pk }}">{{ i.qty }} &times; {{ i.name }}</label>{% if i.detail %} <small class="text-muted">({{ i.detail }})</small>{% endif %}
-          {% if i.added_by == 'owner' %} <span class="badge text-bg-info">Added by you</span>{% elif i.added_by == 'shopper' %} <span class="badge text-bg-warning">Added by shopper</span>{% endif %}
-          {% if not i.in_catalog %} <span class="badge text-bg-light border">Not in catalog</span>{% endif %}</span>
-        <span>{% if i.line_total is not None %}{{ i.line_total|peso }}{% endif %}</span>
-        {% if order.status == 'in_progress' or order.status == 'preparing' %}<button class="btn btn-sm oo-red" type="submit" formaction="{% url 'owner:order_remove_item' order.pk i.pk %}" formnovalidate>Remove</button>{% endif %}
+        <span class="oo-name"><label for="p{{ i.pk }}">{{ i.qty }} &times; {{ i.name }}</label>{% if i.detail %}<small class="text-muted">{{ i.detail }}</small>{% endif %}{% if i.shopper_note %}<small>Product note: {{ i.shopper_note|linebreaksbr }}</small>{% endif %}
+          <span class="oo-tags">{% if i.added_by == 'owner' %}<span class="badge text-bg-info">Added by you</span>{% elif i.added_by == 'shopper' %}<span class="badge text-bg-warning">Added by shopper</span>{% endif %}{% if not i.in_catalog %}<span class="badge text-bg-light border">Not in catalog</span>{% endif %}</span></span>
+        <span class="oo-amt">{% if i.line_total is not None %}{{ i.line_total|peso }}{% elif order.status == 'in_progress' or order.status == 'preparing' %}<span class="oo-setprice"><input class="form-control form-control-sm" name="price_{{ i.pk }}" inputmode="decimal" placeholder="Price each" aria-label="Set the price of {{ i.name }}"><button class="btn btn-sm btn-primary" type="submit" formaction="{% url 'owner:order_item_price' order.pk i.pk %}" formnovalidate>Set price</button></span>{% else %}<small class="text-muted">No price</small>{% endif %}</span>
+        {% if order.status == 'in_progress' or order.status == 'preparing' %}<button class="btn btn-sm btn-primary" type="submit" formaction="{% url 'owner:order_remove_item' order.pk i.pk %}" formnovalidate>Remove</button>{% endif %}
       </li>
       {% endfor %}
-      {% if order.items_total is not None %}<li class="is-total"><span class="oo-name">Items total{% if not order.all_priced %} (priced items only){% endif %}</span><span>{{ order.items_total|peso }}</span></li>{% endif %}
-      {% if not order.is_pickup %}<li><span class="oo-name">Delivery fee</span><span>{% if order.delivery_fee is None %}To be told{% elif order.delivery_fee %}{{ order.delivery_fee|peso }}{% else %}Free{% endif %}</span></li>{% endif %}
+      {% if order.items_total is not None %}<li class="is-total"><span class="oo-name">Items Total{% if not order.all_priced %} (priced items only){% endif %}</span><span>{{ order.items_total|peso }}</span></li>{% endif %}
+      {% if not order.is_pickup %}<li><span class="oo-name">Delivery Fee</span><span>{% if order.delivery_fee is None %}To be told{% elif order.delivery_fee %}{{ order.delivery_fee|peso }}{% else %}Free{% endif %}</span></li>{% endif %}
     </ul>
     {% if order.status == 'preparing' %}<p class="small text-muted mb-0">Tick each item as you set it aside. It saves by itself, and the shopper sees it marked Prepared. Once every item is ticked, you can ask the shopper to confirm.</p>
     <script>
-    document.querySelectorAll("input[data-autosave]").forEach(function (box) {
-      box.addEventListener("change", function () {
-        var form = box.form, data = new FormData(form);
-        box.disabled = true;
-        fetch(form.action + "?quiet=1", {method: "POST", body: data, credentials: "same-origin"})
-          .then(function () { location.reload(); })
-          .catch(function () { box.disabled = false; box.checked = !box.checked; alert("Could not save. Please try again."); });
+    (function () {
+      var boxes = document.querySelectorAll("input[data-autosave]"), pending = Promise.resolve();
+      function refresh() {
+        return fetch(location.href, {credentials: "same-origin"}).then(function (r) { return r.text(); }).then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          ["oo-next", "oo-confirm"].forEach(function (id) {
+            var fresh = doc.getElementById(id), old = document.getElementById(id);
+            if (fresh && old) { old.replaceWith(fresh); } else if (old) { location.reload(); }
+          });
+          syncButton();
+        });
+      }
+      function syncButton() {  // clickable the moment every item is ticked, without waiting for the server
+        var btn = document.getElementById("oo-confirm-btn");
+        if (btn) { btn.disabled = !Array.prototype.every.call(boxes, function (b) { return b.checked; }); }
+      }
+      boxes.forEach(function (box) {
+        box.addEventListener("change", function () {
+          var form = box.form, data = new FormData(form), want = box.checked;
+          syncButton();
+          pending = pending.then(function () {
+            return fetch(form.action + "?quiet=1", {method: "POST", body: data, credentials: "same-origin"}).then(refresh);
+          }).catch(function () { box.checked = !want; syncButton(); alert("Could not save. Please try again."); });
+        });
       });
-    });
+      document.addEventListener("submit", function (e) {  // a quick click on Confirm waits for the last tick to be saved
+        if (e.target.id !== "oo-confirm-form") { return; }
+        e.preventDefault();
+        var f = e.target;
+        pending.then(function () { f.submit(); });
+      });
+    })();
     </script>{% endif %}
     </form>
 
     {% if order.status == 'in_progress' or order.status == 'preparing' %}
     <details class="mt-3"><summary class="fw-bold">Add an item (even one that is not in your catalog)</summary>
-      <form method="post" action="{% url 'owner:order_add_item' order.pk %}" class="row g-2 mt-1">{% csrf_token %}
-        <div class="col-md-4">{{ item_form.name }}</div><div class="col-md-3">{{ item_form.detail }}</div>
-        <div class="col-md-1">{{ item_form.qty }}</div><div class="col-md-2">{{ item_form.unit_price }}</div>
-        <div class="col-md-2"><button class="btn oo-gold w-100" type="submit">Add</button></div>
-        <div class="col-12 small text-muted">The shopper will be asked to confirm added items. Fields: name, size/details, qty, price each (optional).</div>
+      <form method="post" action="{% url 'owner:order_add_item' order.pk %}" class="mt-2">{% csrf_token %}
+        <div class="ai-grid mb-2">
+          <div><label for="oi-name">Item name</label><input id="oi-name" name="name" maxlength="250" class="form-control" required placeholder="Start typing a product" data-suggest-url="{% url 'owner:item_suggest' %}" data-size-target="#oi-detail" data-variant-target="#oi-variant"><input type="hidden" name="variant" id="oi-variant"></div>
+          <div><label for="oi-qty">Quantity</label><input id="oi-qty" name="qty" type="number" min="1" max="999" value="1" class="form-control" inputmode="numeric"></div>
+          <div><label for="oi-unit">Unit</label><input id="oi-unit" name="unit" maxlength="40" class="form-control" list="item-units" placeholder="Pick or type" autocomplete="off"></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-8"><label class="fw-bold small mb-1" for="oi-detail">Size or details (optional)</label><input id="oi-detail" name="detail" maxlength="200" class="form-control"></div>
+          <div class="col-md-4"><label class="fw-bold small mb-1" for="oi-price">Price each (leave empty for a shop product: its price is used)</label><input id="oi-price" name="unit_price" inputmode="decimal" class="form-control"></div>
+        </div>
+        <button class="btn oo-gold" type="submit" data-after-suggest>Add Item</button>
+        <div class="small text-muted mt-2">Pick a suggestion or type any item, even one that is not in your catalog. The shopper will be asked to confirm added items.</div>
       </form>
     </details>
+    <datalist id="item-units"><option value="Piece"><option value="Pieces"><option value="Pack"><option value="Packs"><option value="Dozen"><option value="Box"><option value="Boxes"><option value="Ream"><option value="Reams"><option value="Bundle"><option value="Set"><option value="Roll"><option value="Bottle"><option value="Case"><option value="Sack"></datalist>
     {% endif %}
 
     {% if order.status == 'preparing' %}
-    <div class="mt-3">
-      {% if order.can_request_confirmation %}
-      <form method="post" action="{% url 'owner:order_request_confirmation' order.pk %}">{% csrf_token %}
-        <button class="btn btn-success btn-lg w-100" type="submit">Confirm: Ask Shopper to Confirm{% if order.added_items %} (items were added){% endif %}</button>
-      </form>
-      {% elif order.confirm_state == 'requested' %}<p class="small mb-0">Waiting for the shopper to confirm.</p>
+    <div class="mt-3" id="oo-confirm">
+      {% if order.confirm_state == 'requested' %}<p class="small mb-0">Waiting for the shopper to confirm.</p>
       {% elif order.confirm_state == 'accepted' %}<p class="small text-success mb-0">The shopper confirmed. You can set the order to Packed.</p>
-      {% else %}<p class="small text-muted mb-0">Tick every item to enable the Confirm button.</p>{% endif %}
+      {% else %}
+      <form method="post" id="oo-confirm-form" action="{% url 'owner:order_request_confirmation' order.pk %}">{% csrf_token %}
+        <button class="btn btn-success btn-lg w-100" id="oo-confirm-btn" type="submit"{% if not order.can_request_confirmation %} disabled{% endif %}>Confirm</button>
+      </form>
+      {% endif %}
     </div>
     {% endif %}
   </div></section>
 
-  <section class="oo-card"><h2 class="h6">Notes and Messages</h2><div class="oo-card-body">
+  <section class="oo-card"><details class="oo-fold" open><summary><h2 class="h6">Notes and Messages ({{ order.notes.all|length }})</h2></summary><div class="oo-card-body">
     {% for n in order.notes.all %}
       <div class="border-start border-3 ps-2 mb-2 {% if n.who == 'owner' %}border-primary{% elif n.who == 'system' %}border-secondary{% else %}border-warning{% endif %}">
         <small class="text-muted">{{ n.get_who_display }} &middot; {{ n.created_at|date:"M j, g:i A" }}</small><div>{{ n.body|linebreaksbr }}</div></div>
@@ -104,17 +213,17 @@
       <label class="form-label small" for="msg">Message the shopper (shown on their order page)</label>
       <div class="d-flex gap-2"><input id="msg" name="message" maxlength="2000" class="form-control form-control-sm"><button class="btn btn-sm btn-primary px-3" type="submit">Send</button></div>
     </form>
-  </div></section>
+  </div></details></section>
 
 </div>
 
 <div class="col-lg-4">
   <section class="oo-card"><h2 class="h6">Shopper</h2><div class="oo-card-body">
     <p class="mb-1"><strong>{{ order.name }}</strong>{% if order.customer %} <span class="badge text-bg-light border">Has account</span>{% else %} <span class="badge text-bg-light border">Guest</span>{% endif %}</p>
-    <p class="small mb-2"><a href="tel:{{ order.phone|cut:' '|cut:'-' }}">{{ order.phone }}</a>{% if order.email %}<br>{{ order.email }}{% endif %}{% if order.messenger %}<br>Messenger: {{ order.messenger }}{% endif %}</p>
+    <p class="small mb-2"><a href="tel:{{ order.phone|cut:' '|cut:'-' }}">{{ order.phone }}</a>{% if order.email %}<br>{{ order.email }}{% endif %}</p>
     {% if not order.is_pickup %}<p class="small mb-2">Deliver to: {{ order.address_line }}{% if not order.is_local %} <span class="badge text-bg-warning">Outside your area</span>{% endif %}</p>{% endif %}
     <div class="so-icons">{% include "shop/_contact_icons.html" with links=links %}</div>
-    <p class="small text-muted mt-2 mb-0">Shopper wants updates by: {{ order.notify_via|default:"tracking link only" }}.</p>
+    <p class="small text-muted mt-2 mb-0">Shopper wants updates by: {% if "email" in order.notify_via %}email{% else %}tracking link only{% endif %}.</p>
   </div></section>
 
   <details class="oo-card"><summary>Status history</summary>
@@ -126,9 +235,10 @@
   {% for value, label, allowed, why in options %}{% if value == 'cancelled' %}
   <form method="post" action="{% url 'owner:order_status' order.pk %}" class="mb-3">{% csrf_token %}
     <input type="hidden" name="status" value="{{ value }}">
-    <button class="btn oo-red w-100" type="submit" data-confirm="Cancel order {{ order.reference }}? This cannot be undone." data-confirm-title="Cancel This Order?" data-confirm-ok="Yes, cancel it">{{ label }}</button>
+    <button class="btn btn-primary w-100" type="submit" data-confirm="Cancel order {{ order.reference }}? This cannot be undone." data-confirm-title="Cancel This Order?" data-confirm-ok="Yes, cancel it">{{ label }}</button>
   </form>{% endif %}{% endfor %}
 </div>
 </div>
 </div>
+<script src="{% static_v 'js/item-suggest.js' %}"></script>
 {% endblock %}

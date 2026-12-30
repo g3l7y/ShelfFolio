@@ -9,6 +9,7 @@
   var statusEl = document.getElementById("pd-status");
   if (!dataEl || !printBtn || !imageBtn) return;
   var doc = JSON.parse(dataEl.textContent);
+  window.__pdDoc = doc; // the edit script keeps this in step with the page so "Save as image" matches
   var helpHtml = statusEl.innerHTML;
 
   function say(text, kind) {

@@ -29,8 +29,8 @@ def today():
     return fmt_date(timezone.localtime(), "F j, Y")
 
 
-def _col(label, width, align="left", box=False):
-    return {"label": label, "width": width, "pct": round(width * 100, 2), "align": align, "box": box}
+def _col(label, width, align="left", box=False, key=""):
+    return {"label": label, "width": width, "pct": round(width * 100, 2), "align": align, "box": box, "key": key}
 
 
 def _cell(name, detail=""):
@@ -57,7 +57,7 @@ def order_doc(order, business, for_owner=False):
         rows.append([
             "",
             str(i.qty),
-            _cell(i.name, i.detail),
+            _cell(i.name, "\n".join(filter(None, [i.detail, f"Product note: {i.shopper_note}" if i.shopper_note else ""]))),
             money(i.unit_price) if show_price(i) else "",
             money(i.line_total) if show_price(i) else "",
         ])
@@ -111,8 +111,9 @@ def picking_doc(orders, business):
     lines = {}
     for order in orders:
         for i in order.active_items:
-            key = (i.variant_id, i.name.casefold(), (i.detail or "").casefold())
-            line = lines.setdefault(key, {"name": i.name, "detail": i.detail, "qty": 0, "orders": {}})
+            key = (i.variant_id, i.name.casefold(), (i.detail or "").casefold(), i.shopper_note)
+            detail = "\n".join(filter(None, [i.detail, f"Product note: {i.shopper_note}" if i.shopper_note else ""]))
+            line = lines.setdefault(key, {"name": i.name, "detail": detail, "qty": 0, "orders": {}})
             line["qty"] += i.qty
             line["orders"][order.reference] = line["orders"].get(order.reference, 0) + i.qty
     ordered = sorted(lines.values(), key=lambda x: (x["name"].casefold(), x["detail"].casefold()))
@@ -154,6 +155,19 @@ KINDS = {
 }
 
 
+def size_text(v):
+    """The Size or Pack text shown (and edited) for a variant."""
+    size = v.label if v.label != "Standard" else ""
+    if v.contents and v.contents not in size:
+        size = f"{size} ({v.contents})" if size else v.contents
+    return size
+
+
+def price_text(v):
+    """(pack price, per-piece price) as shown on the list; either is "" when not set."""
+    return money(v.pack_price), (f"{money(v.piece_price)} each" if v.piece_price is not None else "")
+
+
 def stock_doc(business, variants, kind):
     """variants: the matching Variant rows (with product and category loaded)."""
     title, subtitle, with_box = KINDS[kind]
@@ -164,16 +178,17 @@ def stock_doc(business, variants, kind):
     sections = []
     for (_o, _c, name), vs in sorted(groups.items()):
         vs.sort(key=lambda v: (v.product.name.casefold(), v.label.casefold()))
-        cols = [_col("Item", 0.62), _col("Size or Pack", 0.38)]
+        cols = [_col("Item", 0.46, key="name"), _col("Size or Pack", 0.30, key="size"), _col("Price", 0.24, "right", key="price")]
         if with_box:
-            cols = [_col("Restocked", 0.14, "center", box=True), _col("Item", 0.50), _col("Size or Pack", 0.36)]
+            cols = [_col("Restocked", 0.12, "center", box=True, key="box"), _col("Item", 0.38, key="name"),
+                    _col("Size or Pack", 0.28, key="size"), _col("Price", 0.22, "right", key="price")]
         rows = []
         for v in vs:
-            size = v.label if v.label != "Standard" else ""
-            if v.contents and v.contents not in size:
-                size = f"{size} ({v.contents})" if size else v.contents
-            rows.append((["" ] if with_box else []) + [v.product.name, size])
-        sections.append({"heading": f"{name} ({len(vs)})", "columns": cols, "rows": rows})
+            pack, piece = price_text(v)
+            # price is left blank when the variant has none; "each" is the per-piece price when both are set
+            price = _cell(pack, piece) if pack else (f"\n{piece}" if piece else "")
+            rows.append((["" ] if with_box else []) + [v.product.name, size_text(v), price])
+        sections.append({"heading": f"{name} ({len(vs)})", "columns": cols, "rows": rows, "vids": [v.pk for v in vs], "pids": [v.product_id for v in vs]})
     count = sum(len(s["rows"]) for s in sections)
     return {
         "store": business.name,
@@ -199,7 +214,8 @@ def page_context(doc, back_url, back_label):
             cells = []
             for col, text in zip(section["columns"], row):
                 main, _, sub = text.partition("\n")
-                cells.append({"main": main, "sub": sub, "align": col["align"], "box": col["box"]})
-            trows.append(cells)
+                cells.append({"main": main, "sub": sub, "align": col["align"], "box": col["box"], "key": col.get("key", ""), "label": col["label"]})
+            trows.append({"cells": cells, "vid": section["vids"][len(trows)] if section.get("vids") else None,
+                          "pid": section["pids"][len(trows)] if section.get("pids") else None})
         shown.append(dict(section, trows=trows))
     return {"doc": dict(doc, sections=shown), "doc_json": doc, "back_url": back_url, "back_label": back_label}

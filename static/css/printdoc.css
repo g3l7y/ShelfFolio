@@ -64,6 +64,25 @@
   .pd-table td { padding: 8px 4px; }
 }
 
+@media screen and (max-width: 640px) {
+  .pd-body { overflow-wrap: anywhere; }
+  .pd-table, .pd-table tbody, .pd-table tr, .pd-table td { display: block; width: 100%; }
+  .pd-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pd-table tr { margin-bottom: .7rem; border: 1px solid var(--pd-line); border-radius: .6rem; padding: .55rem .7rem; }
+  .pd-table td { padding: .35rem 0; border: 0; text-align: left !important; }
+  .pd-table td[data-label]::before, .pd-remove-cell::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--pd-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .pd-remove-cell::before { content: "Remove"; }
+  .pd-actions { display: grid; grid-template-columns: 1fr; }
+  .pd-add { grid-template-columns: minmax(0, 1fr); }
+}
+
 @page { margin: 12mm; }
 @media print {
   .pd-body { background: #fff; color: #000; font-size: 11pt; line-height: 1.35; }
@@ -88,3 +107,25 @@
   .pd-totals .pd-grand { font-size: 13pt; border-top: 2px solid #000; }
   .pd-totals div { border-color: #000; }
 }
+
+/* ---- editable list (on screen only) ---- */
+.pd-add { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px; margin-top: 4px; border: 1px solid rgba(230, 207, 155, .45); border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.pd-add[hidden] { display: none; }
+.pd-add label { display: grid; gap: 3px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--pd-gold-soft); }
+.pd-add input, .pd-add select { min-height: 40px; padding: 6px 10px; border-radius: 6px; border: 1px solid #b9a47e; background: #fffdf7; color: var(--pd-ink); font: inherit; text-transform: none; letter-spacing: 0; min-width: 11rem; }
+.pd-edit-help { color: var(--pd-gold-soft); }
+.pd-edit { border-radius: 4px; outline: 0; cursor: text; transition: background .15s, box-shadow .15s; min-height: 1.3em; }
+.pd-edit:hover { background: rgba(201, 164, 92, .14); }
+.pd-edit:focus { background: #fff; box-shadow: 0 0 0 2px var(--pd-gold); }
+.pd-edit:empty::before { content: attr(data-ph); color: #b9a47e; font-weight: 400; font-style: italic; }
+.pd-edit[data-ph]:empty { min-width: 3rem; }
+.pd-edit.is-saving { opacity: .6; }
+.pd-edit.is-saved { background: #eef3e8; box-shadow: 0 0 0 2px #2f3a26; }
+.pd-edit.is-bad { background: #f8e9e9; box-shadow: 0 0 0 2px var(--pd-maroon); }
+@media print { .pd-edit:empty::before { content: ""; } .pd-edit:hover { background: none; } .pd-add, .pd-edit-help { display: none !important; } }
+
+/* Product removal is available only on the editable screen list. */
+.pd-remove-cell { width: 3rem; text-align: center; }
+.pd-remove { border: 1px solid #b42318; border-radius: .35rem; background: transparent; color: #b42318; font: bold 1.15rem Lato, sans-serif; width: 2rem; height: 2rem; cursor: pointer; }
+.pd-remove:hover, .pd-remove:focus-visible { background: #b42318; color: white; }
+@media print { .pd-remove-cell { display: none !important; } }

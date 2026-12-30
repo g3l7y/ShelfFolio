@@ -26,8 +26,8 @@ def new_reference():
 
 
 PAYMENT_LABELS = {
-    "in_person": "Pay in person",
-    "cod": "Cash on delivery",
+    "in_person": "Pay in Person",
+    "cod": "Cash on Delivery",
     "online": "Online payment first (GCash, bank or card; the store sends the details)",
 }
 
@@ -64,6 +64,8 @@ class OrderSettings(models.Model):
     # Payment for deliveries outside the home area. Both ticked = the shopper chooses.
     accept_online = models.BooleanField(default=False)
     accept_cod = models.BooleanField(default=True)
+    # Ticked = shoppers inside the home area (and pickup shoppers) may also choose to pay online first.
+    accept_online_local = models.BooleanField(default=False)
     outside_pay_note = models.TextField(max_length=500, blank=True)
 
     # Where new orders are reported. The ShelfFolio inbox always gets everything.
@@ -71,11 +73,6 @@ class OrderSettings(models.Model):
     notify_email_to = models.EmailField(blank=True)
     notify_sms = models.BooleanField(default=False)
     notify_sms_to = models.CharField(max_length=40, blank=True)
-    notify_messenger = models.BooleanField(default=False)
-    messenger_handle = models.CharField(max_length=80, blank=True)  # facebook page/user name
-    # A secret code the owner sends to the shop's Messenger page once, so ShelfFolio
-    # learns who they are (Meta only lets a page message people who messaged it first).
-    link_code = models.CharField(max_length=40, blank=True, default="")
 
     def __str__(self):
         return f"Order settings of {self.business}"
@@ -96,12 +93,6 @@ class OrderSettings(models.Model):
         if self.pickup_notes.strip():
             lines.append(f"Pickup notes: {self.pickup_notes.strip()}")
         return "\n".join(lines)
-
-    def ensure_link_code(self):
-        if not self.link_code:
-            self.link_code = "OWN" + secrets.token_hex(6).upper()
-            self.save(update_fields=["link_code"])
-        return self.link_code
 
     @classmethod
     def for_business(cls, business):
@@ -149,7 +140,7 @@ class Order(models.Model):
     name = models.CharField(max_length=120)
     phone = models.CharField(max_length=40)
     email = models.EmailField(blank=True)
-    messenger = models.CharField(max_length=80, blank=True)
+    social_urls = models.JSONField(default=list, blank=True)  # the shopper's links when the order was placed
     # Comma separated: which ways the shopper wants to be told. "link" = just the tracking link.
     notify_via = models.CharField(max_length=60, blank=True)
 
@@ -170,6 +161,10 @@ class Order(models.Model):
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_PROGRESS)
     confirm_state = models.CharField(max_length=12, choices=Confirm.choices, default=Confirm.NONE)
+    # After delivery the shopper says whether the order arrived complete: "" (not yet), "received" or "problem".
+    receipt_state = models.CharField(max_length=10, blank=True, default="")
+    # How the shopper pays for items added after an online payment ("", "online", "cod" or "in_person").
+    extra_payment = models.CharField(max_length=10, blank=True, default="")
     owner_seen = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -230,7 +225,7 @@ class Order(models.Model):
     @property
     def payment_label(self):
         return PAYMENT_LABELS.get(self.payment_method) or (
-            "Pay in person on pickup" if self.is_pickup else "Pay in person when it arrives")
+            "Pay in Person on Pickup" if self.is_pickup else "Pay in Person When It Arrives")
 
     # ---- rules shared by shopper and owner pages
     @property
@@ -260,11 +255,37 @@ class Order(models.Model):
         )
 
     @property
+    def has_late_items(self):
+        """Items that were not in the original cart: added later by the shopper or the store."""
+        return any(i.added_by in (OrderItem.AddedBy.SHOPPER, OrderItem.AddedBy.OWNER) for i in self.active_items)
+
+    @property
+    def needs_extra_payment(self):
+        """Paid online first, then items were added: the shopper picks how to pay for them once the list is confirmed."""
+        return (
+            self.status == self.Status.PREPARING
+            and self.confirm_state == self.Confirm.ACCEPTED
+            and self.payment_method == "online"
+            and self.has_late_items
+            and not self.extra_payment
+        )
+
+    @property
+    def extra_payment_label(self):
+        return PAYMENT_LABELS.get(self.extra_payment, "")
+
+    @property
+    def last_owner_note(self):
+        note = self.notes.filter(who=OrderNote.Who.OWNER).order_by("-pk").first()
+        return note.body if note else ""
+
+    @property
     def can_pack(self):
         return (
             self.status == self.Status.PREPARING
             and self.confirm_state == self.Confirm.ACCEPTED
             and self.checklist_done
+            and not self.needs_extra_payment
         )
 
     def next_statuses(self):
@@ -284,6 +305,8 @@ class Order(models.Model):
                     why = "Tick every item on the checklist first."
                 elif self.confirm_state != self.Confirm.ACCEPTED:
                     why = "The shopper must confirm the prepared items first."
+                elif self.needs_extra_payment:
+                    why = "The shopper must choose how to pay for the added items first."
             options.append((target.value, target.label, allowed, why))
         options.append((self.Status.CANCELLED.value, "Cancel Order", True, ""))
         return options
@@ -369,6 +392,7 @@ class OrderItem(models.Model):
     product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     name = models.CharField(max_length=250)  # a snapshot, or free text for items not in the catalog
     detail = models.CharField(max_length=200, blank=True)  # variant label and pack/piece
+    shopper_note = models.TextField(max_length=1000, blank=True)
     qty = models.PositiveIntegerField(default=1)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_shown = models.BooleanField(default=True)  # the owner hid this price from shoppers
@@ -497,27 +521,3 @@ class OutboundMessage(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
-
-
-class MessagingContact(models.Model):
-    """Someone who messaged the shop's Facebook Page, and who they are.
-
-    Meta never lets an app message a person by their name or @handle. It gives each person a
-    private id (PSID) the first time they message the page. A
-    contact is "linked" to the owner or to one order when they sent the matching link code.
-    """
-
-    class Channel(models.TextChoices):
-        MESSENGER = "messenger", "Messenger"
-
-    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="messaging_contacts")
-    channel = models.CharField(max_length=20, choices=Channel.choices)
-    external_id = models.CharField(max_length=64)
-    audience = models.CharField(max_length=10)  # "owner" or "shopper"
-    order = models.ForeignKey(Order, null=True, blank=True, on_delete=models.CASCADE, related_name="contacts")
-    last_inbound_at = models.DateTimeField(default=timezone.now)  # starts Meta's 24-hour reply window
-    created_at = models.DateTimeField(default=timezone.now)
-
-    class Meta:
-        ordering = ["-last_inbound_at", "-pk"]
-        indexes = [models.Index(fields=["channel", "external_id"])]

@@ -2,7 +2,7 @@ from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 from django.conf import settings
-from django.core.paginator import Paginator
+from config.pagination import paginate_list
 from django.db.models import Count, F, Q
 from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,7 +13,6 @@ from .cart import PACK, PIECE, can_sell
 from .models import Business, Category, Product, ProductRedirect, Variant
 from .selectors import SORTS, search_products, storefront_products
 
-PAGE_SIZE = 24
 
 
 # Pages a shopper may still open while their profile is incomplete.
@@ -114,7 +113,7 @@ def product_list(request, business, slug=None):
         sort = "name"
     products = products.order_by(*SORTS[sort][1])
 
-    page = Paginator(products, PAGE_SIZE).get_page(request.GET.get("page"))
+    page = paginate_list(request, products, sizes=(12, 24))
     params = request.GET.copy()
     params.pop("page", None)
 

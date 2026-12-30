@@ -1,0 +1,331 @@
+/* Shared responsive layout for the storefront, owner area and platform pages. */
+html { scroll-padding-top: 5rem; }
+main, .sf-main, .sf-content, .co-main, .co-side, .sf-pdp-info,
+.sf-pdp-gallery, .sf-cart-layout > *, .sf-shop-layout > * { min-width: 0; }
+main :is(h1, h2, h3, h4, p, li, dd, label, legend, a, strong, small),
+.sf-content :is(h1, h2, h3, h4, p, li, dd, label, legend, a, strong, small) {
+  overflow-wrap: anywhere;
+}
+main :is(img, video, canvas), .sf-content :is(img, video, canvas) { max-width: 100%; }
+main :is(.form-control, .form-select), .sf-content :is(.form-control, .form-select) {
+  min-width: 0;
+  max-width: 100%;
+}
+main :is(.btn, .sf-btn), .sf-content :is(.btn, .sf-btn) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sf-content .table-responsive, .sf-content .pp-wrap {
+  max-width: 100%;
+}
+.sf-content .sf-pagehead, .sf-content .pp-head-actions,
+.sf-content .oo-toolbar, .sf-content .oo-toolbar form {
+  flex-wrap: wrap;
+}
+.sf-content .sf-pagehead > *, .sf-content .pp-head-actions > * { min-width: 0; }
+
+/* Use the menu drawer on tablets so the workspace has the full screen width. */
+@media (max-width: 1199.98px) {
+  .sf-app > .sf-topbar { display: flex; }
+  .sf-app .sf-content { padding: 1.4rem clamp(.85rem, 3vw, 2rem) 2.5rem; }
+  .sf-app .sf-content :is(.sf-set, .sf-settings, .set-cols, .cat-cols, .cat-layout, .pub-layout) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sf-app .sf-content :is(.sf-set-side, .sf-settings-side) {
+    border-right: 0;
+    padding-right: 0;
+  }
+  .sf-app .sf-content :is(.sf-set-tabs, .sf-settings-tabs) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .sf-app .sf-content :is(.cat-side, .cat-aside, .pub-status, .set-aside) { position: static; }
+}
+
+/* Stack the header and show action names on smaller screens. */
+@media (max-width: 991.98px) {
+  .sf-header { position: relative; }
+  body.sf-pinned main.container { padding-top: 1.5rem !important; }
+  .sf-mainbar-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .65rem 1rem;
+  }
+  .sf-brand { min-width: 0; }
+  .sf-brand-name {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+  .sf-search { grid-column: 1 / -1; grid-row: 2; max-width: none; }
+  .sf-actions { gap: .2rem; margin: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .sf-icon-link, .sf-cart-link {
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 3rem;
+    min-height: 2.75rem;
+    padding: .3rem;
+  }
+  .sf-icon-label, .sf-cart-text {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    overflow: visible;
+    white-space: normal;
+    font-size: .65rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .sf-cart-badge { left: auto; right: .05rem; top: 0; }
+  .sf-catbar { height: auto; }
+  .sf-catrow {
+    position: static;
+    transform: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    pointer-events: auto;
+    padding-bottom: .5rem;
+  }
+  .sf-allcats-btn {
+    height: auto;
+    min-height: 2.5rem;
+    white-space: normal;
+    text-align: left;
+    border-radius: 0 0 .5rem .5rem;
+    padding: .45rem .75rem;
+  }
+  .sf-allcats-current { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; }
+  .sf-catdrawer { display: none; flex-basis: 100%; transform: none; }
+  .tabs-open .sf-catdrawer { display: block; visibility: visible; opacity: 1; }
+  .sf-catlinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    height: auto;
+    overflow: visible;
+    padding: .25rem 0;
+  }
+  .sf-catlinks li { margin: 0; min-width: 0; max-width: 100%; }
+  .sf-catlinks a, .sf-catlinks li:hover a {
+    height: auto;
+    min-height: 2.4rem;
+    max-width: 100%;
+    padding: .45rem .7rem;
+    border-radius: .5rem;
+    align-items: center;
+    white-space: normal;
+  }
+  .sf-tab-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .sf-catlinks .sf-clip, .sf-catdrawer .sf-tab-arrow { display: none; }
+  .sf-pdp, .sf-cart-layout, .sf-shop-layout { grid-template-columns: minmax(0, 1fr); }
+  .sf-pdp-gallery, .sf-summary, .sf-filters { position: static; }
+  .sf-pdp-photo { outline-offset: 3px; }
+  .sf-pdp-photo img { object-fit: contain; }
+  .sf-cat-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+  .sf-app .cat-item .cat-count, .sf-app .cat-item .cat-move {
+    display: flex;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sf-mainbar-grid { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .sf-search { grid-row: auto; }
+  .sf-actions {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+  .sf-actions > *, .sf-actions .sf-icon-link, .sf-actions .sf-cart-link {
+    min-width: 0;
+    width: 100%;
+  }
+  .sf-actions .sf-menu { min-width: 0; }
+  .sf-actions .sf-icon-link svg, .sf-actions .sf-cart-link svg { max-width: 100%; }
+  .sf-dropdown { max-width: calc(100vw - 2rem); }
+  .sf-search-input { font-size: 1rem; }
+  .sf-search-btn { padding: 0 .8rem; }
+  main.container { padding-left: .85rem; padding-right: .85rem; }
+  .sf-section-head { flex-wrap: wrap; }
+  .sf-buy-fields, .sf-buy-actions, .sf-size-grid { grid-template-columns: minmax(0, 1fr); }
+  .sf-cart-bar, .sf-toolbar, .sf-sort { flex-wrap: wrap; }
+  .sf-cart-line { min-width: 0; }
+  .sf-app .cat-tiles { grid-template-columns: minmax(0, 1fr); }
+  .sf-app .sf-content :is(.dash-kpis, .dash-cols, .dash-tiles, .np-grid, .mini-grid,
+    .ir-kpis, .set-aside, .set-grid2, .set-fields2) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sf-app .sf-content :is(.rv-card, .nf-item, .ib-msg, .oo-row, .cat-item) {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .sf-app .sf-content :is(.rv-actions, .rv-main, .cat-name-wrap, .oo-who) { min-width: 0; }
+  .sf-app .sf-content .cat-item .cat-move { flex-wrap: wrap; }
+  .sf-platform .navbar .container, .sf-platform .navbar .d-flex { flex-wrap: wrap; gap: .5rem; }
+  .sf-platform .sf-hero .row { --bs-gutter-x: 1.5rem; }
+  .sf-platform .sf-hero .badge { white-space: normal; text-align: left; }
+  .sf-signup-top .sf-google-btn { min-width: 0; max-width: 100%; white-space: normal; }
+  .sf-item-request summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: .25rem .6rem;
+  }
+  .sf-item-request .sf-request-icon { grid-column: 1; grid-row: 1; }
+  .sf-item-request .sf-request-title { grid-column: 2; grid-row: 1; }
+  .sf-item-request .sf-request-optional { grid-column: 2; grid-row: 2; margin-left: 0; }
+  .sf-item-request .sf-request-chevron { grid-column: 3; grid-row: 1; }
+}
+
+@media (max-width: 991.98px) {
+  .sf-settings { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; min-height: 0; }
+  .sf-settings .sf-set-side {
+    border-right: 0;
+    border-bottom: 1px solid var(--sf-line);
+    padding: 0 0 .9rem;
+    margin-bottom: .9rem;
+  }
+  .sf-settings .sf-set-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .sf-settings .sf-set-tabs a { white-space: normal; min-width: 0; }
+  .sf-settings .sf-set-actions { flex-direction: row; flex-wrap: wrap; }
+  .sf-settings .sf-set-actions > * { flex: 1 1 9rem; width: auto; white-space: normal; }
+  main .so-tabs.sf-otabs { flex-wrap: wrap; overflow: visible; }
+  main .so-tabs .sf-otab, main .so-tabs .sf-otab-hint {
+    white-space: normal;
+    min-width: 0;
+    flex: 1 1 10rem;
+  }
+  .sf-app .sf-content .set-tabs { flex-wrap: wrap; overflow: visible; gap: .35rem 1rem; }
+  .sf-app .sf-content .set-tabs a { white-space: normal; min-width: 0; }
+  .sf-app .sf-content .cat-item-main { flex-wrap: wrap; }
+  .sf-app .sf-content .cat-item .cat-count,
+  .sf-app .sf-content .cat-item .cat-move { display: inline-flex; }
+  .sf-app .sf-content .cat-item .cat-icons { flex-wrap: wrap; }
+}
+
+/* Avoid clipping when the user enlarges text or uses long product names. */
+.sf-card-title, .sf-card-brand, .sf-pdp-title, .sf-tab-name,
+.sf-app .pp-name, .sf-app .cat-name-wrap { overflow-wrap: anywhere; }
+.sf-card .sf-card-title {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  min-height: 0;
+}
+.sf-card .sf-card-brand, .sl-chip .sl-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.sf-card .sf-card-media img { object-fit: contain; }
+.sf-allcats-current, .sf-catlinks .sf-tab-name {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+}
+.sf-catlinks a { max-width: none; }
+.sf-ro-box { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.sf-app .mini-nav b { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Keep the storefront footer compact while retaining every link. */
+@media (max-width: 767.98px) {
+  .sf-store-footer.mt-5 { margin-top: 1.5rem !important; }
+  .sf-store-footer::after { display: none; }
+  .sf-store-footer .sf-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .9rem 1rem;
+    padding-block: 1rem .85rem;
+    font-size: .85rem;
+    line-height: 1.4;
+  }
+  .sf-footer-grid > :first-child {
+    grid-column: 1 / -1;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid rgba(200, 162, 74, .25);
+  }
+  .sf-store-footer .sf-footer-title {
+    margin-bottom: .35rem;
+    padding-bottom: .25rem;
+    font-size: .75rem;
+    letter-spacing: .08em;
+  }
+  .sf-footer-grid > :first-child .sf-footer-title { border: 0; padding: 0; }
+  .sf-store-footer li { margin: 0; }
+  .sf-store-footer li a { display: inline-block; padding: .2rem 0; overflow-wrap: anywhere; }
+  .sf-store-footer .sf-footer-contact { display: inline-block; margin: .2rem .75rem 0 0 !important; max-width: 100%; }
+  .sf-footer-contact a { gap: .35rem; overflow-wrap: anywhere; }
+  .sf-footer-contact svg { flex-shrink: 0; width: 16px; height: 16px; }
+  .sf-footer-grid .so-icons { margin-top: .4rem !important; gap: .35rem; }
+  .sf-store-footer .sf-footer-bottom { padding: .6rem 0; }
+  .sf-footer-bottom .container { gap: .4rem !important; font-size: .75rem; line-height: 1.4; }
+  .sf-footer-promo a { white-space: normal; display: inline-block; }
+}
+
+/* Page controls stay close to the start and end of long lists. */
+.sf-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem 1rem;
+  padding: .65rem 0;
+  margin: .35rem 0;
+  font-size: .85rem;
+}
+.sf-page-range, .sf-page-size { color: inherit; opacity: .8; }
+.sf-page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.sf-page-nav :is(a, [aria-current]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: .25rem .55rem;
+  border: 1px solid #c9b98e;
+  border-radius: .45rem;
+  text-decoration: none;
+}
+.sf-page-nav a, .sf-page-size a { color: inherit; }
+.sf-page-nav [aria-current] { background: #233452; color: #fff; border-color: #233452; font-weight: 700; }
+.sf-page-gap { padding: .15rem; }
+.sf-page-size a { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 767.98px) {
+  .sf-pagination { gap: .4rem .65rem; }
+  .sf-page-nav { order: 1; width: 100%; }
+  .sf-page-nav :is(a, [aria-current]) { min-height: 2.25rem; }
+}
+
+/* Match the existing navy and gold controls and leave room around the text. */
+.sf-pagination {
+  padding: .8rem .25rem;
+  margin: .6rem 0;
+  line-height: 1.5;
+}
+.sf-page-range, .sf-page-size { opacity: 1; }
+.sf-page-nav { gap: .35rem; }
+.sf-page-nav :is(a, [aria-current]) {
+  padding: .35rem .7rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border-radius: .55rem;
+  line-height: 1.35;
+}
+.sf-page-nav a:hover { background: rgba(201, 164, 92, .17); }
+.sf-page-nav :focus-visible, .sf-page-size a:focus-visible { outline-offset: 2px; }
+@media (max-width: 767.98px) {
+  .sf-pagination { padding: .75rem .25rem; gap: .6rem; }
+  .sf-page-nav { gap: .4rem; }
+  .sf-page-nav :is(a, [aria-current]) { min-height: 2.5rem; }
+}

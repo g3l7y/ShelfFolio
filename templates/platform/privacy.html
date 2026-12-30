@@ -1,20 +1,23 @@
 {% extends "platform/base.html" %}
 {% block title %}Privacy{% endblock %}
 {% block content %}
-<div class="container py-4" style="max-width:44rem">
-  <h1 class="h3">Privacy</h1>
-  <p>ShelfFolio hosts online stores. This page says what a store keeps about you and why.</p>
-  <h2 class="h5">What we keep</h2>
-  <p>Your name, contact number, email, delivery address, orders and messages, and a Facebook profile link if you add one.
-  If you sign in with Google we get your name and email address.</p>
-  <h2 class="h5">Facebook Messenger</h2>
-  <p>Only if you message the store's Facebook Page from an order, we keep the ID Facebook gives the Page for your chat,
-  and use it to send updates about your orders. We do not use it for advertising.</p>
-  <h2 class="h5">Who sees it</h2>
-  <p>The store you order from. Services that run the site (hosting, database, email, text and Messenger delivery)
-  handle it only to do that job. We do not sell it.</p>
-  <h2 class="h5">Deleting your data</h2>
-  <p>Ask us to delete your account, orders or Messenger connection
-  {% if contact %}by writing to <a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}by contacting the store{% endif %}.</p>
+<div class="prv-hero"><div class="container"><span class="sf-eyebrow">Your data</span><h1>Privacy</h1><p>ShelfFolio hosts online stores. This page says what a store keeps about you and why.</p></div></div>
+<div class="container py-4 prv-body">
+  <section class="prv-card">
+  <h2 class="h5"><i class="bi bi-database" aria-hidden="true"></i> What we keep</h2>
+  <p>Your name, contact number, email, delivery address, orders and messages, and links to social media profiles if you add them.
+  If you sign in with Google we get your name and email address.</p></section>
+  <section class="prv-card">
+  <h2 class="h5"><i class="bi bi-link-45deg" aria-hidden="true"></i> Social media links</h2>
+  <p>If you paste a link to your Facebook, Instagram or another profile, the store you order from sees it as an icon and can
+  tap it to reach you. We only keep the link. We do not connect to your account, read it or post anything, and we do not use it for advertising.</p></section>
+  <section class="prv-card">
+  <h2 class="h5"><i class="bi bi-eye" aria-hidden="true"></i> Who sees it</h2>
+  <p>The store you order from. Services that run the site (hosting, database and email delivery)
+  handle it only to do that job. We do not sell it.</p></section>
+  <section class="prv-card">
+  <h2 class="h5"><i class="bi bi-trash3" aria-hidden="true"></i> Deleting your data</h2>
+  <p>Ask us to delete your account, orders or social media links
+  {% if contact %}by writing to <a href="mailto:{{ contact }}">{{ contact }}</a>{% else %}by contacting the store{% endif %}.</p></section>
 </div>
 {% endblock %}

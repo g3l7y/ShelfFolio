@@ -1,8 +1,17 @@
 {% extends "platform/base.html" %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<div class="sf-auth-wrap py-5"><div class="container"><div class="row justify-content-center py-4">
-  <div class="col-12 col-sm-9 col-md-6 col-lg-5 col-xl-4">
+<div class="sf-split">
+  <aside class="sf-split-brand">
+    <div class="sf-split-brand-in">
+      <span class="sf-eyebrow">ShelfFolio</span>
+      <h2>Run your shop from one place</h2>
+      <p>Log in to manage your catalog, stock and orders.</p>
+      <ul><li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Add products, variants and prices</span></li><li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Pick a template and publish a link</span></li><li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Track stock, orders and messages</span></li></ul>
+    </div>
+  </aside>
+  <div class="sf-split-form">
+
     <div class="sf-auth-card">
       <div class="sf-eyebrow">Business owners</div>
       <h1 class="h3 mb-1">Welcome Back</h1>
@@ -33,5 +42,5 @@
       <p class="small text-muted mt-3 mb-0">New here? <a href="{% url 'accounts:signup' %}">Create a business account</a></p>
     </div>
   </div>
-</div></div></div>
+</div>
 {% endblock %}

@@ -11,9 +11,10 @@ a note for the owner (Variant.low_stock); shoppers still see the item as in stoc
 """
 
 import json
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -149,7 +150,9 @@ def stocks(request, default_tab="low"):
                 groups[-1]["items"].append(it)
             shown.append({"list": lst, "groups": groups, "total": len(items),
                           "checked": sum(1 for it in items if it.is_checked)})
-        context.update(lists=shown, focus=request.GET.get("open", ""))
+        from config.pagination import paginate_list
+        lists_page = paginate_list(request, shown)
+        context.update(lists=lists_page, lists_page=lists_page, focus=request.GET.get("open", ""))
         return render(request, "owner/stocks.html", context)
     queryset, _q, _category = filter_variants(request, tab_variants(request, tab))
     context.update(list_context(request, queryset, VARIANT_SORTS, "name"))
@@ -367,11 +370,130 @@ def stock_list(request, kind):
     rows = out if kind == "out" else base.exclude(pk__in=out.values("pk"))
     doc = printdocs.stock_doc(request.business, list(rows), kind)
     if kind == "in":
-        back, label = reverse("owner:products") + "?stock=in", "Back to Products"
+        back, label = reverse("owner:products") + "?stock=in", "Back"
     else:
         back, label = reverse("owner:stocks") + "?tab=out", "Back to Stocks"
     ctx = printdocs.page_context(doc, back, label)
+    ctx.update(
+        editable=True,
+        save_url=reverse("owner:stock_list_save"),
+        add_url=reverse("owner:stock_list_add"),
+        remove_url=reverse("owner:stock_list_remove"),
+        categories=my_categories(request),
+    )
     return render(request, "print/doc.html", ctx)
+
+
+# ---- editing the printed list: every change is saved straight onto the real product / variant
+
+def _int(value):
+    return int(value) if str(value or "").isdigit() else 0
+
+
+def _clean_price(raw):
+    """"₱1,200.50", "12 each" or "" -> Decimal or None. Raises ValueError for anything else."""
+    text = " ".join(str(raw or "").replace("\u20b1", "").replace(",", "").lower().replace("each", "").split())
+    if not text:
+        return None
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise ValueError("Please type a price like 120 or 120.50.")
+    if not value.is_finite() or value < 0 or value >= Decimal("100000000") or value != value.quantize(Decimal("0.01")):
+        raise ValueError("Please type a price between 0 and 99,999,999.99 with at most two decimals.")
+    return value
+
+
+def _apply_size(variant, text):
+    """The Size or Pack text is "VARIANT - PACK" (either part optional); "Standard" or empty clears both."""
+    text = " ".join(str(text or "").split())
+    if variant.contents and text.endswith(f"({variant.contents})"):
+        text = text[: -len(variant.contents) - 2].strip()  # contents shown in brackets stay as they are
+    elif variant.contents and text == variant.contents:
+        text = ""
+    if text.casefold() == "standard":
+        text = ""
+    if len(text) > 220:
+        raise ValueError("That is too long.")
+    if " - " in text:
+        name, _, pack = text.partition(" - ")
+        variant.variant_name, variant.pack_unit = name.strip()[:160], pack.strip()[:60]
+    elif not text:
+        variant.variant_name, variant.pack_unit = "", ""
+    elif variant.variant_name and not variant.pack_unit:
+        variant.variant_name = text[:160]
+    else:
+        variant.pack_unit = text[:60]
+
+
+@owner_required
+@require_POST
+def stock_list_save(request):
+    """Save one edited cell of the printed list. Returns the cell text as the list will now show it."""
+    variant = get_object_or_404(visible_variants(request).select_related("product"), pk=_int(request.POST.get("variant")))
+    field, value = request.POST.get("field", ""), request.POST.get("value", "")
+    product = variant.product
+    try:
+        with transaction.atomic():
+            if field == "name":
+                name = " ".join(value.split())
+                if not name:
+                    raise ValueError("The item needs a name.")
+                if len(name) > 200:
+                    raise ValueError("That name is too long.")
+                if Product.objects.filter(category=product.category, name=name).exclude(pk=product.pk).exists():
+                    raise ValueError("You already have a product with that name in this category.")
+                product.name = name
+                product.save(update_fields=["name", "updated_at"])
+            elif field == "size":
+                _apply_size(variant, value)
+                variant.save(update_fields=["variant_name", "pack_unit", "updated_at"])
+            elif field in ("pack_price", "piece_price"):
+                setattr(variant, field, _clean_price(value))
+                variant.save(update_fields=[field, "updated_at"])
+            else:
+                return JsonResponse({"ok": False, "message": "That cannot be changed here."}, status=400)
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "message": str(exc)}, status=400)
+    except IntegrityError:
+        return JsonResponse({"ok": False, "message": "That variant already exists for this product."}, status=400)
+    variant.refresh_from_db()
+    pack, piece = printdocs.price_text(variant)
+    return JsonResponse({"ok": True, "name": variant.product.name, "size": printdocs.size_text(variant), "pack_price": pack, "piece_price": piece})
+
+
+@owner_required
+@require_POST
+def stock_list_remove(request):
+    product = get_object_or_404(my_products(request), pk=_int(request.POST.get("product")), is_active=True)
+    product.soft_remove()
+    return JsonResponse({"ok": True, "message": f"Removed {product.name} from the shop. You can restore it from Removed products."})
+
+
+@owner_required
+@require_POST
+def stock_list_add(request):
+    """"+ Add Product" on the printed list: one new product with one variant."""
+    category = get_object_or_404(my_categories(request), pk=_int(request.POST.get("category")))
+    name = " ".join(request.POST.get("name", "").split())
+    try:
+        if not name:
+            raise ValueError("The product needs a name.")
+        if len(name) > 200:
+            raise ValueError("That name is too long.")
+        if Product.objects.filter(category=category, name=name).exists():
+            raise ValueError("You already have a product with that name in this category.")
+        price = _clean_price(request.POST.get("price", ""))
+        variant = Variant(variant_name="", pack_unit="", pack_price=price)
+        _apply_size(variant, request.POST.get("size", ""))
+    except ValueError as exc:
+        return JsonResponse({"ok": False, "message": str(exc)}, status=400)
+    with transaction.atomic():
+        product = Product.objects.create(
+            business=request.business, name=name, category=category, slug=make_unique_slug(Product, name))
+        variant.product = product
+        variant.save()
+    return JsonResponse({"ok": True, "message": f"Added {name}."})
 
 
 # ---------------------------------------------------------------- saved checklists (the Checklist tab)

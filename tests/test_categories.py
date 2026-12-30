@@ -61,7 +61,7 @@ def test_store_page_text_is_editable(owner):
     owner.post(
         reverse("owner:account_details"),
         {"headline": "Paper for all", "intro": "We sell paper.", "open_hours": "9-5",
-         "business_type": "ecommerce", "facebook_page": ""},
+         "business_type": "ecommerce", "social_urls": ""},
     )
     html = owner.get(sf("home")).content.decode()
     assert "Paper for all" in html and "We sell paper." in html and "Open 9-5." in html

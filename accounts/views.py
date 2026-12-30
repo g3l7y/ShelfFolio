@@ -18,7 +18,7 @@ def landing(request):
 
 
 def privacy(request):
-    """Meta asks for a public privacy page before it approves Messenger."""
+    """What the site keeps about people, in plain words."""
     shop = Business.objects.filter(slug=settings.DEFAULT_BUSINESS_SLUG).first()
     return render(request, "platform/privacy.html", {"contact": shop.email if shop else ""})
 

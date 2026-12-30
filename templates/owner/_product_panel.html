@@ -4,7 +4,7 @@
   <div class="pp-panel-top">
     <span class="small text-muted">Each box below has its own Save button. Nothing is changed in your shop until you press it.</span>
     <span class="pp-top-links small"><a href="{% url 'owner:product_edit' product.pk %}">Open the full editor</a>
-      &middot; <a href="{% url 'storefront:product_detail' business.slug product.slug %}" target="_blank" rel="noopener">View in Shop &#8599;</a></span>
+      &middot; <a href="{% url 'storefront:product_detail' business.slug product.slug %}" target="_blank" rel="noopener">View Shop &#8599;</a></span>
   </div>
   {% include "owner/_pp_stock.html" %}
   {% include "owner/_pp_details.html" %}

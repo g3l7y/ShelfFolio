@@ -37,10 +37,9 @@ class Business(models.Model):
     slug = models.SlugField(max_length=80, unique=True)
     email = models.EmailField(blank=True)
     contact_number = models.CharField(max_length=40, blank=True)
-    # Where shoppers can reach the owner. Each one becomes a click-to-chat / contact button on the
-    # storefront. These are plain links: nothing is connected to, or posted on, those apps.
-    facebook_page = models.CharField(max_length=80, blank=True)
-    messenger_handle = models.CharField(max_length=80, blank=True)
+    # Links the owner pasted (Facebook, Instagram, TikTok, ...). Each becomes an icon button on the
+    # storefront that simply opens the link. Nothing is connected to, or posted on, those apps.
+    social_urls = models.JSONField(default=list, blank=True)
     whatsapp_number = models.CharField(max_length=20, blank=True)
     viber_number = models.CharField(max_length=20, blank=True)
     business_type = models.CharField(
@@ -60,6 +59,10 @@ class Business(models.Model):
     sell_retail = models.BooleanField(default=True)
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True)
+    # Sidebar counts clear when the corresponding owner list is visited.
+    orders_viewed_through = models.PositiveBigIntegerField(default=0)
+    inbox_viewed_through = models.PositiveBigIntegerField(default=0)
+    notifications_viewed_through = models.PositiveBigIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -72,15 +75,12 @@ class Business(models.Model):
     @property
     def contact_links(self):
         """(label, url) pairs for the contact buttons on the storefront, only for what is filled in."""
+        from accounts import socials
+
         links = []
         if self.email:
             links.append(("Email", f"mailto:{self.email}"))
-        from accounts import handles
-
-        if self.facebook_page:  # one profile link powers both buttons
-            links.append(("Messenger", handles.messenger_url(self.facebook_page)))
-            links.append(("Facebook", handles.facebook_url(self.facebook_page)))
-        return links
+        return links + socials.buttons(self.social_urls)
 
     @property
     def social_links(self):
@@ -432,8 +432,9 @@ class Customer(models.Model):
     is_active = models.BooleanField(default=True)
     full_name = models.CharField(max_length=120)
     phone = models.CharField(max_length=40, blank=True)
-    # Optional: how this shopper likes to be reached about orders (used to fill in checkout).
-    messenger = models.CharField(max_length=80, blank=True)
+    # Optional links to the shopper's own profiles (Facebook, Instagram, ...). They fill in checkout and
+    # show as icon buttons on the owner's order page.
+    social_urls = models.JSONField(default=list, blank=True)
     # Sign-in name, unique within ONE store (stored lowercase). Empty only for accounts made before
     # usernames existed; those shoppers are asked to finish their profile on their next login.
     username = models.CharField(max_length=30, null=True, blank=True)
@@ -447,7 +448,6 @@ class Customer(models.Model):
     # store SENDS; codes and security messages are always sent whatever is chosen here.
     pref_order_email = models.BooleanField(default=True)
     pref_order_sms = models.BooleanField(default=True)
-    pref_order_messenger = models.BooleanField(default=True)
     pref_news = models.BooleanField(default=True)  # promotions and new-product news (email)
     created_at = models.DateTimeField(auto_now_add=True)
     last_login = models.DateTimeField(null=True, blank=True)

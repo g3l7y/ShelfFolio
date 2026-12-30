@@ -131,7 +131,7 @@ def test_new_owner_can_log_in_with_email(client):
 
 def test_landing_page_and_login_link(client):
     html = client.get(reverse("accounts:landing")).content.decode()
-    assert "Create Your Business Account" in html
+    assert "Sign Up" in html
 
 
 # ---------------------------------------------------------------- tenant isolation

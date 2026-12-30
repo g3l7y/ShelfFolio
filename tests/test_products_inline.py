@@ -123,7 +123,9 @@ def test_search_category_and_stock_filters_work_together_and_keep_paging(owner_c
         p = Product.objects.create(name=f"ITEM {i:02d}", slug=f"item-{i}", category=shop["paper"])
         Variant.objects.create(product=p, pack_unit="1", pack_price=Decimal("1.00"))
     page2 = owner_client.get(url + "?stock=in&page=2").content.decode()
-    assert "Page 2 of" in page2 and "stock=in&page=1" in page2
+    from html import unescape
+    assert "Page 2 of 6" in page2 and "stock=in&page=1" in unescape(page2)
+    assert "Showing 11–20 of" in page2
 
 
 def test_list_query_count_does_not_grow_with_the_number_of_products(owner_client, shop):
@@ -150,7 +152,7 @@ def test_list_does_not_load_the_editors_until_a_row_is_opened(owner_client, shop
 def test_without_javascript_a_product_can_be_opened_by_link(owner_client, shop):
     html = owner_client.get(reverse("owner:products") + f"?open={shop['bond'].pk}").content.decode()
     assert html.count("Save Details") == 1  # only the product that was asked for
-    assert "Save Option" in html and "Save Variant" in html and "Add This Variant" in html
+    assert "Save Option" in html and "Save Variant" in html and "Add Variant" in html
     assert owner_client.get(reverse("owner:products") + "?open=abc").status_code == 200
 
 
@@ -160,8 +162,8 @@ def test_without_javascript_a_product_can_be_opened_by_link(owner_client, shop):
 def test_panel_has_details_picture_variants_and_stock_controls(owner_client, shop):
     html = owner_client.get(reverse("owner:product_panel", args=[shop["bond"].pk])).content.decode()
     for text in ("Product Details", "Save Details", "Picture", "Save Picture", "Variants and Prices", "Everything in this product",
-                 "Save Variant", "Save Option", "Add This Variant", "Remove Product", "Needs Review",
-                 "Mark All Normal Quantity", "Mark All Low Quantity", "Mark All Out of Stock", "Per-piece Price", "Private Note"):
+                 "Save Variant", "Save Option", "Add Variant", "Remove Product", "Needs Review",
+                 "Mark All Normal", "Mark All Low", "Mark All Out", "Per-piece Price", "Private Note"):
         assert text in html, text
     assert html.count('class="btn stk-norm') == 3 and html.count('class="btn stk-low') == 3 and html.count('class="btn stk-out') == 3
     assert reverse("owner:stock_set", args=[shop["ream"].pk]) in html
@@ -385,7 +387,7 @@ def test_mark_everything_reviewed(owner_client, shop):
     Variant.objects.filter(product=shop["bond"]).update(needs_review=True)
     Variant.objects.filter(pk=shop["ink"].pk).update(needs_review=True)
     panel = owner_client.get(reverse("owner:product_panel", args=[shop["bond"].pk])).content.decode()
-    assert "Mark 3 Needing Review as Reviewed" in panel
+    assert "Mark 3 Reviewed" in panel
     r = owner_client.post(reverse("owner:panel_reviewed", args=[shop["bond"].pk]), **JSON)
     assert r.json()["ok"] and "3 options marked as reviewed" in r.json()["message"]
     assert not Variant.objects.filter(product=shop["bond"], needs_review=True).exists()

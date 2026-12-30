@@ -15,9 +15,9 @@ from django.urls import reverse
 from catalog.models import Business
 from dashboard.forms import ShopOptionsForm
 from dashboard.permissions import owner_required
-from orders import channels, services
+from orders import channels
 from orders.forms import OrderSettingsForm
-from orders.models import MessagingContact, OrderSettings
+from orders.models import OrderSettings
 
 from . import owner_credentials as creds
 from .models import OwnerVerificationCode
@@ -267,21 +267,11 @@ def account_preferences(request):
             shop_form.save()
             messages.success(request, "Preferences saved.")
             return redirect("owner:account_preferences")
-    rows = [
-        (form["notify_email"], form["notify_email_to"], channels.email_status(), None, False),
-    ]
-    if channels.meta_configured():  # the Meta (Page + developer app) rows only show when you set them up
-        msg = channels.status("messenger")
-        links = services.link_urls(settings_obj=obj)
-        contacts = {c.channel for c in MessagingContact.objects.filter(business=business, audience="owner")}
-        rows += [
-            (form["notify_messenger"], form["messenger_handle"], msg, links.get("messenger"), "messenger" in contacts),
-        ]
-    rows = [{"flag": f, "field": fl, "state": st[0], "note": st[1], "link": ln, "linked": lk,
-             "code": obj.link_code or obj.ensure_link_code()} for f, fl, st, ln, lk in rows]
+    state, note = channels.email_status()
+    rows = [{"flag": form["notify_email"], "field": form["notify_email_to"], "state": state, "note": note}]
     return render(request, "owner/account_preferences.html", {
         "tab": "preferences", "form": form, "shop_form": shop_form, "rows": rows,
-        "plain": [form[n] for n in ("local_areas", "local_fee", "local_estimate", "outside_fee", "outside_estimate", "pickup_estimate")],
+        "plain": [form[n] for n in ("local_fee", "local_estimate", "outside_fee", "outside_estimate", "pickup_estimate")],
         "pickup_fields": [form[n] for n in ("pickup_address", "pickup_hours", "pickup_notes")],
         "email_state": channels.email_status(),
         "any_errors": bool(form.errors or shop_form.errors),

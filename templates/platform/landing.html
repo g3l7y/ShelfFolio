@@ -11,7 +11,7 @@
         <p class="lead my-4">ShelfFolio lets business owners add products, variants and prices, pick a storefront
           template, and publish a shareable link, with no website skills needed.</p>
         <div class="d-flex flex-wrap gap-3">
-          <a class="btn btn-primary btn-lg px-4" href="{% url 'accounts:signup' %}">Create Your Business Account</a>
+          <a class="btn btn-primary btn-lg px-4" href="{% url 'accounts:signup' %}">Sign Up</a>
           <a class="btn btn-outline-secondary btn-lg px-4" href="{% url 'owner:login' %}">Log In</a>
         </div>
         <p class="small text-muted mt-3 mb-0">Free to start. Your link always lives at <code>/shelffolio/your-business/</code>.</p>
@@ -43,6 +43,16 @@
       </div>
     </div>
   </div>
+</section>
+
+<section class="sf-trust" aria-label="What you get">
+  <div class="container"><div class="sf-trust-row">
+    <div><i class="bi bi-box-seam" aria-hidden="true"></i><strong>Products</strong><span>Variants and prices</span></div>
+    <div><i class="bi bi-bag-check" aria-hidden="true"></i><strong>Orders</strong><span>Track every order</span></div>
+    <div><i class="bi bi-graph-up" aria-hidden="true"></i><strong>Stock</strong><span>Low and out alerts</span></div>
+    <div><i class="bi bi-palette" aria-hidden="true"></i><strong>Templates</strong><span>Pick your look</span></div>
+    <div><i class="bi bi-phone" aria-hidden="true"></i><strong>Mobile</strong><span>Works on any phone</span></div>
+  </div></div>
 </section>
 
 <section class="container py-5">
@@ -102,7 +112,7 @@
   <div class="sf-cta text-center p-5" data-reveal>
     <div class="sf-orn">&#10059;</div>
     <h2>Ready to Put Your Products on the Shelf?</h2>
-    <a class="btn btn-light btn-lg mt-4 px-4" href="{% url 'accounts:signup' %}">Create Your Business Account</a>
+    <a class="btn btn-light btn-lg mt-4 px-4" href="{% url 'accounts:signup' %}">Sign Up</a>
   </div>
 </section>
 {% endblock %}

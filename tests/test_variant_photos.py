@@ -168,7 +168,7 @@ def test_blank_per_piece_price_clears_it_for_the_variant(owner_client, product):
 def test_edit_page_offers_an_add_option_button_for_each_variant(owner_client, product):
     html = owner_client.get(reverse("owner:product_edit", args=[product.pk])).content.decode()
     assert html.count("+ Add Option</strong>") == 2  # a collapsed chip for RED and BLUE
-    assert html.count(">Add This Option</button>") == 2 and ">Add This Variant</button>" in html  # visible add buttons
+    assert html.count(">Add Option</button>") == 2 and ">Add Variant</button>" in html  # visible add buttons
     assert html.count("Option Name") >= 4  # two saved options + two add slots
 
 

@@ -21,22 +21,26 @@
 
 <section class="sf-panel sf-opanel">
 {% if customer %}
+  {% include "_pagination.html" with page=orders_page %}
   {% for o in shown %}{% include "shop/_order_row.html" %}{% empty %}
   <div class="sf-empty"><h2>{% if tab == 'history' %}No Past Orders Yet{% else %}No Orders Here{% endif %}</h2>
     <p>{% if tab == 'history' %}Completed and cancelled orders will show here.{% else %}Orders being prepared or on their way show here.{% endif %}</p>
     <a class="sf-btn sf-btn-cta" href="{% sfurl 'shop' %}">Start Shopping</a></div>
   {% endfor %}
+  {% include "_pagination.html" with page=orders_page %}
 {% else %}
   <div class="so-guest">
-  <p class="text-muted mb-3">Enter your order number or the mobile number you used on the order. No account needed.</p>
-  <form method="post" action="{% sfurl 'my_orders' %}" novalidate class="sf-otrack">{% csrf_token %}
+  <p class="so-trackhead"><strong>Find your order</strong><span>Use <em>either</em> your order number <em>or</em> the mobile number from your order. You don't need both. No account needed.</span></p>
+  <form method="post" action="{% sfurl 'my_orders' %}" novalidate class="so-track">{% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
     <div class="sf-hp" aria-hidden="true">{{ form.website }}</div>
-    <div class="sf-otrack-row">
-      {% include "shop/_order_field.html" with field=form.reference %}
-      {% include "shop/_order_field.html" with field=form.phone %}
-      <div class="sf-otrack-btn"><button class="sf-btn sf-btn-cta" type="submit">Track Order</button></div>
+    <div class="so-track-grid">
+      <div class="so-track-opt"><span class="so-track-tag">Option 1</span>{% include "shop/_order_field.html" with field=form.reference %}</div>
+      <div class="so-track-or" aria-hidden="true"><span>or</span></div>
+      <div class="so-track-opt"><span class="so-track-tag">Option 2</span>{% include "shop/_order_field.html" with field=form.phone %}</div>
     </div>
+    <p class="so-meta mb-2">If you fill in both and only one is right, we still show your order.</p>
+    <button class="sf-btn sf-btn-cta" type="submit">Track Order</button>
   </form>
   </div>
   {% if matches %}

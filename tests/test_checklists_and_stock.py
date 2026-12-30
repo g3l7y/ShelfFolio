@@ -160,7 +160,7 @@ def test_picking_list_only_includes_my_own_orders_and_needs_a_choice(owner_clien
 def test_orders_page_has_tick_boxes_and_picking_button(owner_client, client, shop):
     order = place(client, shop["ream"])
     html = owner_client.get(reverse("owner:orders")).content.decode()
-    assert f'name="ids" value="{order.pk}"' in html and "Print picking list" in html
+    assert f'name="ids" value="{order.pk}"' in html and "Print List" in html
 
 
 # ---------------------------------------------------------------- stock on the Products page
@@ -172,7 +172,7 @@ def test_products_page_filters_by_stock_status_and_has_the_in_stock_print_button
     url = reverse("owner:products")
     html = owner_client.get(url).content.decode()
     assert "BOND PAPER" in html and "BALLPEN" in html
-    assert reverse("owner:stock_list", args=["in"]) in html and "Print In-Stock List" in html
+    assert reverse("owner:stock_list", args=["in"]) in html and "Print List" in html
     assert reverse("owner:stock_list", args=["out"]) not in html
     inn = owner_client.get(url + "?stock=in").content.decode()
     assert "BOND PAPER" in inn and "BALLPEN" not in inn
@@ -320,8 +320,84 @@ def test_products_page_links_only_to_the_in_stock_list(owner_client, shop):
     main = owner_client.get(reverse("owner:products")).content.decode().split("<main")[1]
     assert reverse("owner:stock_list", args=["in"]) in main
     assert reverse("owner:stock_list", args=["out"]) not in main
-    assert "Back to Products" in owner_client.get(reverse("owner:stock_list", args=["in"])).content.decode()
+    assert "Back" in owner_client.get(reverse("owner:stock_list", args=["in"])).content.decode()
 
 
 def test_products_page_is_in_the_menu(owner_client):
     assert reverse("owner:products") in owner_client.get(reverse("owner:dashboard")).content.decode()
+
+
+# ---------------------------------------------------------------- editing the printed stock list
+
+def _save(client, variant, field, value):
+    return client.post(reverse("owner:stock_list_save"), {"variant": variant.pk, "field": field, "value": value})
+
+
+def test_stock_list_shows_a_price_column_and_is_editable(owner_client, shop):
+    r = owner_client.get(reverse("owner:stock_list", args=["in"]))
+    html = r.content.decode()
+    assert 'data-field="pack_price"' in html and 'contenteditable' in html and 'id="pd-add"' in html
+    doc = doc_of(r)
+    assert [c["label"] for c in doc["sections"][0]["columns"]] == ["Item", "Size or Pack", "Price"]
+    rows = {row[0] + "|" + row[1]: row[2] for s in doc["sections"] for row in s["rows"]}
+    assert rows["BOND PAPER|1 BOX"] == "₱900.00" and rows["BOND PAPER|1 REAM"] == "₱100.00\n₱2.00 each"
+    shop["box"].pack_price = None
+    shop["box"].save()
+    rows = {row[0] + "|" + row[1]: row[2] for s in doc_of(owner_client.get(reverse("owner:stock_list", args=["in"])))["sections"] for row in s["rows"]}
+    assert rows["BOND PAPER|1 BOX"] == ""  # no price: left blank
+
+
+def test_editing_a_price_name_and_size_updates_the_real_product(owner_client, shop):
+    ream = shop["ream"]
+    r = _save(owner_client, ream, "pack_price", "₱1,250.50")
+    assert r.status_code == 200 and r.json()["pack_price"] == "₱1,250.50"
+    ream.refresh_from_db()
+    assert ream.pack_price == Decimal("1250.50")
+    assert _save(owner_client, ream, "piece_price", "").json()["piece_price"] == ""
+    ream.refresh_from_db()
+    assert ream.piece_price is None
+    assert _save(owner_client, ream, "pack_price", "").json()["pack_price"] == ""
+    ream.refresh_from_db()
+    assert ream.pack_price is None  # cleared, never made up
+    assert _save(owner_client, ream, "name", "  COPY   PAPER ").json()["name"] == "COPY PAPER"
+    ream.refresh_from_db()
+    assert ream.product.name == "COPY PAPER"
+    assert Variant.objects.get(pk=shop["box"].pk).product.name == "COPY PAPER"  # a product's other sizes share the name
+    r = _save(owner_client, ream, "size", "A4 - 1 RIM")
+    assert r.json()["size"] == "A4 - 1 RIM"
+    ream.refresh_from_db()
+    assert (ream.variant_name, ream.pack_unit) == ("A4", "1 RIM")
+
+
+def test_stock_list_edits_are_validated_and_private(owner_client, shop, client):
+    ream = shop["ream"]
+    assert _save(owner_client, ream, "pack_price", "abc").status_code == 400
+    assert _save(owner_client, ream, "pack_price", "-5").status_code == 400
+    assert _save(owner_client, ream, "pack_price", "12.345").status_code == 400
+    assert _save(owner_client, ream, "pack_price", "nan").status_code == 400
+    assert _save(owner_client, ream, "name", "  ").status_code == 400
+    assert _save(owner_client, ream, "colour", "red").status_code == 400
+    assert owner_client.post(reverse("owner:stock_list_save"), {"variant": "x", "field": "name", "value": "Z"}).status_code == 404
+    ream.refresh_from_db()
+    assert ream.pack_price == Decimal("100.00")
+    clash = Product.objects.create(name="SPARE", slug="spare", category=ream.product.category)
+    assert _save(owner_client, ream, "name", "SPARE").status_code == 400  # same name in the same category
+    clash.delete()
+    client.logout()
+    assert client.post(reverse("owner:stock_list_save"), {"variant": ream.pk, "field": "name", "value": "X"}).status_code == 302
+
+
+def test_add_product_from_the_stock_list(owner_client, shop):
+    paper = shop["ream"].product.category
+    r = owner_client.post(reverse("owner:stock_list_add"), {"category": paper.pk, "name": " Sticky  Notes ", "size": "1 PAD", "price": "35"})
+    assert r.status_code == 200 and r.json()["ok"]
+    p = Product.objects.get(name="Sticky Notes")
+    v = p.variants.get()
+    assert p.category == paper and p.is_active and v.pack_unit == "1 PAD" and v.pack_price == Decimal("35")
+    assert "Sticky Notes" in owner_client.get(reverse("owner:stock_list", args=["in"])).content.decode()
+    # no price is fine, a duplicate or empty name is not
+    assert owner_client.post(reverse("owner:stock_list_add"), {"category": paper.pk, "name": "Plain Card"}).json()["ok"]
+    assert Product.objects.get(name="Plain Card").variants.get().pack_price is None
+    assert owner_client.post(reverse("owner:stock_list_add"), {"category": paper.pk, "name": "Sticky Notes"}).status_code == 400
+    assert owner_client.post(reverse("owner:stock_list_add"), {"category": paper.pk, "name": ""}).status_code == 400
+    assert owner_client.post(reverse("owner:stock_list_add"), {"category": 99999, "name": "Zed"}).status_code == 404

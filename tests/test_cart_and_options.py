@@ -321,4 +321,5 @@ def test_footer_phone_and_email_are_icon_links(client, item):
     html = client.get(sf("home")).content.decode()
     assert 'href="tel:09173927655"' in html and 'href="mailto:shop@example.com"' in html
     assert 'aria-label="Phone"' in html and 'aria-label="Email"' in html
-    assert ">Call<" not in html and "Phone:" not in html and "Email:" not in html
+    footer = html.split("<footer", 1)[1].split("</footer>", 1)[0]
+    assert ">Call<" not in footer and "Phone:" not in footer and "Email:" not in footer

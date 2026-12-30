@@ -340,7 +340,7 @@ def test_generate_checklist_saves_the_list_and_shows_it_in_the_checklist_tab(own
     assert lst.items.count() == 2 and lst.items.first().amount == "5 reams"
     html = page(owner_client, "owner:stocks", tab="checklist")
     assert lst.name in html and "BOND PAPER" in html and "5 reams" in html
-    assert "Mark as Done" in html and "Delete" in html and 'id="cl-all"' in html and "Select All" in html
+    assert "Done" in html and "Delete" in html and 'id="cl-all"' in html and "Select All" in html
     assert "<details" in html  # each list collapses
 
 

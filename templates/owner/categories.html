@@ -1,44 +1,84 @@
 {% extends "owner/base.html" %}
+{% load static shop_tags %}
 {% block title %}Categories{% endblock %}
 {% block content %}
-<h1 class="h4 mb-1">Categories</h1>
-<p class="text-muted small">Shoppers see them in this order.</p>
+<div class="sf-pagehead">
+  <div>
+    <h1 class="h3 mb-0">Categories</h1>
+    <div class="text-muted">Group your products so shoppers find them fast. Shoppers see them in this order.</div>
+  </div>
+</div>
 
-<form method="post" class="d-flex gap-2 mb-3" style="max-width:32rem">{% csrf_token %}
-  <label class="visually-hidden" for="new-category">New category name</label>
-  <input class="form-control" id="new-category" name="name" maxlength="120" placeholder="New category name" required>
-  <button class="btn btn-primary text-nowrap" type="submit">Add category</button>
-</form>
-
-<ul class="list-group">
-  {% for c in categories %}
-  <li class="list-group-item">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <form method="post" action="{% url 'owner:category_move' c.pk %}" class="d-flex gap-1">{% csrf_token %}
-        <button class="btn btn-sm btn-outline-secondary" name="direction" value="up" type="submit" aria-label="Move {{ c.name }} up"{% if forloop.first %} disabled{% endif %}>&uarr;</button>
-        <button class="btn btn-sm btn-outline-secondary" name="direction" value="down" type="submit" aria-label="Move {{ c.name }} down"{% if forloop.last %} disabled{% endif %}>&darr;</button>
-      </form>
-      <form method="post" action="{% url 'owner:category_rename' c.pk %}" class="d-flex gap-2 flex-grow-1">{% csrf_token %}
-        <input class="form-control form-control-sm" name="name" value="{{ c.name }}" maxlength="120" aria-label="Name of {{ c.name }}" required>
-        <button class="btn btn-sm btn-outline-primary" type="submit">Rename</button>
-      </form>
-      <span class="small text-muted">{{ c.n_products }} product{{ c.n_products|pluralize }}{% if c.n_removed %} ({{ c.n_removed }} removed){% endif %}</span>
+<div class="cat-cols">
+  <section class="cat-card" aria-label="Your categories">
+    <header class="cat-card-head">
+      <h2><i class="bi bi-grid-3x3-gap"></i> Your categories <span class="cat-chip" id="cat-total">{{ categories|length }}</span></h2>
+      <div class="cat-search"><i class="bi bi-search" aria-hidden="true"></i><label class="visually-hidden" for="cat-filter">Search categories</label><input id="cat-filter" class="form-control" type="search" placeholder="Search categories" autocomplete="off"></div>
+    </header>
+    <div class="cat-card-body">
+      <span class="cat-shown small text-muted" id="cat-shown" aria-live="polite"></span>
+      <ol class="cat-list" id="cat-rows">
+      {% for c in categories %}
+        <li class="cat-row cat-item" data-name="{{ c.name|lower }}" data-n="{{ c.n_products }}">
+          <div class="cat-item-main">
+            <span class="cat-num" aria-hidden="true">{{ forloop.counter }}</span>
+            <div class="cat-name-wrap">
+              <span class="cat-name">{{ c.name }}</span>
+              <form method="post" action="{% url 'owner:category_rename' c.pk %}" class="cat-rename" hidden>{% csrf_token %}
+                <input class="form-control form-control-sm" name="name" value="{{ c.name }}" maxlength="120" aria-label="Name of {{ c.name }}" required>
+                <button class="btn btn-sm btn-primary" type="submit">Save</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-cat-cancel>Cancel</button>
+              </form>
+            </div>
+            <span class="cat-count"><strong>{{ c.n_products }}</strong> product{{ c.n_products|pluralize }}{% if c.n_removed %} <small>(+{{ c.n_removed }} removed)</small>{% endif %}</span>
+            <form method="post" action="{% url 'owner:category_move' c.pk %}" class="cat-move">{% csrf_token %}
+              <button class="cat-icon" name="direction" value="up" type="submit" aria-label="Move {{ c.name }} up"{% if forloop.first %} disabled{% endif %}><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
+              <button class="cat-icon" name="direction" value="down" type="submit" aria-label="Move {{ c.name }} down"{% if forloop.last %} disabled{% endif %}><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
+            </form>
+            <span class="cat-icons">
+              <button class="cat-icon" type="button" data-cat-edit title="Rename" aria-label="Rename {{ c.name }}"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+              <button class="cat-icon cat-icon-del" type="button" data-cat-del title="Delete" aria-label="Delete {{ c.name }}" aria-expanded="false"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+            </span>
+          </div>
+          <form method="post" action="{% url 'owner:category_delete' c.pk %}" class="cat-delete-form" hidden>{% csrf_token %}
+            {% if c.n_products %}
+              <label class="small" for="move-{{ c.pk }}">Move its products to</label>
+              <select class="form-select form-select-sm" id="move-{{ c.pk }}" name="move_to" required>
+                <option value="">Choose a category</option>
+                {% for other in categories %}{% if other.pk != c.pk %}<option value="{{ other.pk }}">{{ other.name }}</option>{% endif %}{% endfor %}
+              </select>
+            {% endif %}
+            <button class="btn btn-sm btn-danger" type="submit">Confirm Delete</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-cat-cancel>Cancel</button>
+          </form>
+        </li>
+      {% empty %}
+        <li class="cat-empty">No categories yet. Add your first one on the right.</li>
+      {% endfor %}
+      </ol>
+      <p class="cat-empty" id="cat-none" hidden>No categories match your search.</p>
     </div>
-    <details class="mt-1"><summary class="small text-danger">Delete</summary>
-      <form method="post" action="{% url 'owner:category_delete' c.pk %}" class="d-flex flex-wrap align-items-center gap-2 mt-2">{% csrf_token %}
-        {% if c.n_products %}
-          <label class="small" for="move-{{ c.pk }}">Move its products to</label>
-          <select class="form-select form-select-sm w-auto" id="move-{{ c.pk }}" name="move_to" required>
-            <option value="">Choose a category</option>
-            {% for other in categories %}{% if other.pk != c.pk %}<option value="{{ other.pk }}">{{ other.name }}</option>{% endif %}{% endfor %}
-          </select>
-        {% endif %}
-        <button class="btn btn-sm btn-danger" type="submit">Delete {{ c.name }}</button>
-      </form>
-    </details>
-  </li>
-  {% empty %}
-  <li class="list-group-item text-muted">No categories yet.</li>
-  {% endfor %}
-</ul>
+  </section>
+
+  <aside class="cat-aside">
+    <form method="post" class="cat-card cat-new">{% csrf_token %}
+      <header class="cat-card-head"><h2><i class="bi bi-plus-lg"></i> New category</h2></header>
+      <div class="cat-card-body">
+        <label class="form-label" for="new-category">Name</label>
+        <input class="form-control" id="new-category" name="name" maxlength="120" placeholder="e.g. Notebooks" required>
+        <button class="btn btn-primary w-100 mt-3" type="submit">Add</button>
+      </div>
+    </form>
+    <div class="cat-card cat-overview">
+      <header class="cat-card-head"><h2><i class="bi bi-bar-chart"></i> Overview</h2></header>
+      <dl class="cat-stats">
+        <div><dt>Categories</dt><dd id="ov-cats">{{ categories|length }}</dd></div>
+        <div><dt>Products</dt><dd id="ov-products">0</dd></div>
+        <div><dt>Largest</dt><dd id="ov-largest">-</dd></div>
+      </dl>
+      <p class="cat-tip"><i class="bi bi-lightbulb" aria-hidden="true"></i> Put your best sellers first. Use the arrows to reorder.</p>
+    </div>
+  </aside>
+</div>
+<script src="{% static_v 'js/categories.js' %}"></script>
 {% endblock %}

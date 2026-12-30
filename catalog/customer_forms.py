@@ -3,6 +3,8 @@ import re
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
+from accounts.socials import SocialLinksField
+
 from . import credentials, shoppers
 from .address_forms import AddressFields
 from .models import Customer
@@ -203,50 +205,36 @@ class CustomerCompleteForm(ProfileBase):
 
 
 class CustomerProfileForm(ProfileBase):
-    """Settings > Account Details: name, address and Facebook link.
+    """Settings > Account Details: name, address and social media links.
 
     Username, email and contact number are NOT editable here. They are changed, with proof it is
     really the shopper, under Account Credentials (catalog/credentials.py)."""
 
     username = None  # removing a declared field: read-only on this page
     phone = None
-    messenger = forms.CharField(label="Facebook / Messenger profile link", max_length=300, required=False)
+    social_urls = SocialLinksField(label="Social media links")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["messenger"].label_hint = "Optional. So the store can contact you about your orders."
-        self.fields["messenger"].widget.attrs.update(
-            {"class": "form-control", "placeholder": "https://www.facebook.com/your.name",
-             "inputmode": "url", "autocomplete": "off"})
-        self.fields["messenger"].help_text = (
-            "Optional. Open your Facebook profile, copy the link and paste it here, "
-            "so the store can message you about orders.")
-
-    def clean_messenger(self):
-        from accounts.handles import clean_profile_link
-
-        return clean_profile_link(self.cleaned_data["messenger"])
+        self.fields["social_urls"].label_hint = "Optional. So the store can contact you about your orders."
+        self.fields["social_urls"].widget.attrs["class"] = "form-control"
+        self.fields["social_urls"].help_text = (
+            "Optional. Paste links to your profiles, one on each line (Facebook, Instagram, TikTok, X and more). "
+            "The store sees them as icons on your orders and taps one to reach you.")
 
     def save(self):
         data = self.cleaned_data
-        for name in ("full_name", "street", "barangay", "city", "province", "messenger"):
+        fields = ("full_name", "street", "barangay", "city", "province", "social_urls")
+        for name in fields:
             setattr(self.customer, name, data[name])
-        self.customer.save(update_fields=["full_name", "street", "barangay", "city", "province", "messenger"])
+        self.customer.save(update_fields=list(fields))
         return self.customer
 
 
 class CustomerSocialForm(forms.Form):
-    """The optional 'connect your social media' pop-up: a Facebook profile link."""
+    """The optional 'connect your social media' pop-up: links to the shopper's profiles."""
 
-    messenger = forms.CharField(max_length=300, required=True)
-
-    def clean_messenger(self):
-        from accounts.handles import clean_profile_link
-
-        value = clean_profile_link(self.cleaned_data["messenger"])
-        if not value:
-            raise forms.ValidationError("Paste the link to your Facebook profile, or close this window.")
-        return value
+    social_urls = SocialLinksField(required=True, error_messages={"required": "Paste a link to your profile, or close this window."})
 
 
 class CustomerLoginForm(forms.Form):

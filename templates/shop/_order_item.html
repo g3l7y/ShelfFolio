@@ -3,8 +3,9 @@
   <div class="so-item-text">
     <strong>{{ i.name }}</strong>
     {% if i.detail %}<small>{{ i.detail }}</small>{% endif %}
+    {% if i.shopper_note %}<small>Product note: {{ i.shopper_note|linebreaksbr }}</small>{% endif %}
     <small>&times; {{ i.qty }}</small>
     {% if i.added_by == 'owner' %}<span class="sf-chip">Added by the store</span>{% elif i.added_by == 'shopper' %}<span class="sf-chip">You added</span>{% endif %}
   </div>
-  <span class="so-price">{% if i.shown_total is not None %}{{ i.shown_total|peso }}{% endif %}</span>
+  <span class="so-price">{% if i.shown_total is not None %}{{ i.shown_total|peso }}{% elif i.line_total is None %}<small class="text-muted">Price to be set by the store</small>{% endif %}</span>
 </li>

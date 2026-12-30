@@ -1,0 +1,151 @@
+/* ShelfFolio storefront polish: one set of small refinements shared by every shopper page. No textures or line backgrounds. */
+
+/* Links use the shop's own colour instead of default blue (the dark Midnight theme keeps its light blue). */
+body[data-bs-theme="light"]:not(.sf-theme-fresh) { --bs-link-color: #6b5413; --bs-link-color-rgb: 107, 84, 19; --bs-link-hover-color: #1c1b17; --bs-link-hover-color-rgb: 28, 27, 23; }
+main a:not(.btn):not(.sf-btn):not([class*="sf-"]):not([class*="so-"]) { text-underline-offset: 3px; }
+
+/* Form controls follow the shop's colour, not the browser's blue. */
+body { accent-color: var(--sf-primary); --bs-code-color: var(--sf-text); }
+body.sf-theme-midnight { accent-color: var(--sf-cta); }
+
+/* Order numbers: plain strong text, not Bootstrap's pink code colour. */
+code, .so-code, kbd { color: var(--sf-text); }
+
+/* The page fade-in must not freeze the end position, or hover lifts on top-level cards are blocked. */
+main > *, .sf-main > * { animation-fill-mode: backwards; }
+
+/* Same hover everywhere: lift with the gold edge and a deeper shadow. */
+.so-card, .sf-acct-tile { transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
+.so-tapcard:hover, .so-tapcard:focus-within { transform: translateY(-2px); border-color: var(--sf-cta); box-shadow: 0 8px 20px rgba(28, 27, 23, .12); }
+
+/* Checkout: the Place Order button spans its card like Check Out does on the cart. */
+#place-order { width: 100%; }
+.so-place { grid-template-columns: minmax(0, 1fr) !important; justify-content: stretch !important; }
+.form-check-input:checked { background-color: var(--sf-primary); border-color: var(--sf-primary); }
+body.sf-theme-midnight .form-check-input:checked { background-color: var(--sf-cta); border-color: var(--sf-cta); }
+.form-check-input:focus { border-color: var(--sf-cta); box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--sf-cta) 30%, transparent); }
+body .so-place #place-order, body .so-wide #place-order { width: 100% !important; max-width: none !important; justify-self: stretch !important; }
+
+/* ===== Deeper pass: home, cards, product page, cart and checkout steps, orders ===== */
+
+/* Category tiles: bigger, fill the row */
+.sf-cat-grid { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 1.1rem; }
+.sf-cat-tile { min-height: 8.6rem; }
+.sf-cat-name { font-size: 1.05rem; }
+
+/* Product cards: stronger name and price hierarchy, calmer meta */
+.sf-card-title { font-size: 1.02rem; font-weight: 700; line-height: 1.3; margin: .15rem 0 .5rem; }
+.sf-card-brand { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--sf-muted); }
+.sf-card .sf-price { font-size: 1.3rem; letter-spacing: -.01em; }
+.sf-card-body { padding: .95rem 1.05rem 1.1rem; }
+.sf-card-sizes { margin-top: .3rem; font-size: .78rem; color: var(--sf-muted); min-height: 1.1em; }
+.sf-card-media img { transition: transform .35s ease; }
+
+/* Steps: a proper stepper (Cart, Check out) */
+.sf-steps { gap: .6rem; margin-bottom: 1rem; align-items: center; }
+.sf-steps li { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .85rem .3rem .35rem; border-radius: 999px; background: var(--sf-surface); border: 1px solid var(--sf-line); color: var(--sf-muted); font-size: .82rem; font-weight: 700; }
+.sf-steps li::before { content: attr(data-n); }
+.sf-steps li + li::before { margin: 0; }
+.sf-steps li.is-current { color: var(--sf-primary-ink); background: var(--sf-primary); border-color: var(--sf-primary); }
+body.sf-theme-midnight .sf-steps li.is-current { color: var(--sf-cta-ink); background: var(--sf-cta); border-color: var(--sf-cta); }
+
+/* Cart and checkout: summary stays in view while the list scrolls */
+.sf-summary, .co-side { position: sticky; top: 5.5rem; align-self: start; }
+.sf-summary { box-shadow: 0 2px 4px rgba(28, 27, 23, .06), 0 18px 32px -16px rgba(28, 27, 23, .28); }
+.sf-cart-line { transition: background-color .15s; }
+.sf-cart-line:hover { background: color-mix(in srgb, var(--sf-cta) 8%, transparent); }
+
+/* Product page: photo frame, buy box and price hierarchy */
+.sf-pdp-photo { border-radius: 16px; box-shadow: 0 2px 4px rgba(28, 27, 23, .06), 0 22px 40px -18px rgba(28, 27, 23, .35); overflow: hidden; }
+.sf-pdp-title { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.1; }
+.sf-buybox { border-radius: 16px; box-shadow: 0 2px 4px rgba(28, 27, 23, .06), 0 22px 40px -22px rgba(28, 27, 23, .35); }
+.sf-price-big { font-size: 2.5rem; letter-spacing: -.02em; }
+.sf-buy-actions .sf-btn { min-height: 3.2rem; font-size: 1rem; }
+
+/* Orders: status accent on each row, and the Contact the Store card */
+.so-tapcard { border-left: 5px solid var(--sf-cta); }
+.so-contact-note { margin: 0 0 .7rem; color: var(--sf-muted); font-size: .9rem; }
+.so-card .so-icons { margin-bottom: .9rem; }
+.sf-steps li::before, .sf-steps li + li::before { content: attr(data-n); display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; margin: 0; border-radius: 50%; background: color-mix(in srgb, var(--sf-muted) 22%, transparent); font-size: .74rem; }
+.sf-steps li.is-current::before { background: rgba(255, 255, 255, .22); }
+
+/* Footer phone contact options */
+.sf-phone-dialog {
+  width: min(90vw, 24rem);
+  border: 1px solid #d3bd81;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  color: #28271e;
+  background: #fffaf0;
+  box-shadow: 0 1rem 3rem #0004;
+}
+.sf-phone-dialog::backdrop { background: #17170fb3; }
+.sf-phone-dialog h2 { font-size: 1.25rem; margin: 0 1.5rem .35rem 0; }
+.sf-phone-dialog p { margin: 0 0 1rem; }
+.sf-phone-close { position: absolute; right: 1rem; top: .75rem; border: 0; background: transparent; font-size: 1.6rem; color: inherit; }
+.sf-phone-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.sf-phone-actions a {
+  border: 1px solid #756333;
+  border-radius: .55rem;
+  padding: .5rem .9rem;
+  background: #302b1b;
+  color: #fff4c9;
+  text-decoration: none;
+}
+.sf-phone-actions a:hover, .sf-phone-actions a:focus-visible { background: #514624; color: white; }
+
+/* Optional request for an individual product */
+.sf-item-request {
+  margin: 0 0 1rem;
+  border: 1px solid #ddd4ba;
+  border-radius: .8rem;
+  background: #faf7ed;
+  color: #393426;
+}
+.sf-item-request summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .8rem .95rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+  font-size: .95rem;
+}
+.sf-item-request summary::-webkit-details-marker { display: none; }
+.sf-item-request summary:hover { background: #f3ecd8; border-radius: .8rem; }
+.sf-item-request summary:focus-visible {
+  outline: 2px solid #8b681b;
+  outline-offset: 3px;
+  border-radius: .8rem;
+}
+.sf-request-icon { width: 1.25rem; height: 1.25rem; flex: none; color: #84651e; }
+.sf-request-title { flex: 1; min-width: 0; }
+.sf-request-title small {
+  display: block;
+  margin-top: .15rem;
+  color: #6f6856;
+  font-size: .78rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.sf-request-optional {
+  margin-left: auto;
+  color: #6f6856;
+  font-size: .75rem;
+  font-weight: 500;
+}
+.sf-request-chevron { width: 1rem; height: 1rem; flex: none; color: #756443; }
+.sf-item-request[open] .sf-request-chevron { transform: rotate(180deg); }
+.sf-request-body { padding: 0 .95rem .95rem; }
+.sf-request-body textarea {
+  background: #fffdf8;
+  border-color: #d8cfb7;
+  resize: vertical;
+  min-height: 4.5rem;
+  font-size: .95rem;
+}
+.sf-request-body textarea:focus {
+  border-color: #a98532;
+  box-shadow: 0 0 0 .18rem #c6a55335;
+}

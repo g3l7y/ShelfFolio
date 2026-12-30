@@ -18,6 +18,7 @@ from orders import services
 from orders.models import (
     ContactMessage,
     Order,
+    OrderItem,
     OrderSettings,
     OutboundMessage,
     OwnerNotification,
@@ -137,13 +138,18 @@ def test_other_store_cannot_open_order(client, item):
     assert client.get(sf("order_detail", "wrong-token")).status_code == 404
 
 
-def test_track_needs_number_and_phone(client, item):
+def test_track_works_when_either_the_number_or_the_phone_is_right(client, item):
     order = make_order(client, item)
     fresh = client.__class__()
-    bad = fresh.post(sf("order_track"), {"reference": order.reference, "phone": "09990000000"})
-    assert bad.status_code == 200 and "could not find" in bad.content.decode()
-    good = fresh.post(sf("order_track"), {"reference": order.reference.lower(), "phone": "+63 917 123 4567"})
-    assert good.status_code == 200 and sf("order_detail", order.token) in good.content.decode()
+    link = sf("order_detail", order.token)
+    wrong_phone = fresh.post(sf("order_track"), {"reference": order.reference, "phone": "09990000000"})
+    assert wrong_phone.status_code == 200 and link in wrong_phone.content.decode()
+    wrong_number = fresh.post(sf("order_track"), {"reference": "ZZZZ-ZZZZ", "phone": "+63 917 123 4567"})
+    assert link in wrong_number.content.decode()
+    both = fresh.post(sf("order_track"), {"reference": order.reference.lower(), "phone": "+63 917 123 4567"})
+    assert link in both.content.decode()
+    neither = fresh.post(sf("order_track"), {"reference": "ZZZZ-ZZZZ", "phone": "09990000000"})
+    assert "could not find" in neither.content.decode() and link not in neither.content.decode()
 
 
 def test_track_by_number_or_phone_alone(client, item):
@@ -427,7 +433,7 @@ def test_home_area_delivery_is_cash_on_delivery_by_the_store(client, item):
 
 def test_pickup_is_pay_in_person(client, item):
     order = make_order(client, item)
-    assert order.payment_method == "in_person" and order.payment_label == "Pay in person"
+    assert order.payment_method == "in_person" and order.payment_label == "Pay in Person"
 
 
 def test_outside_with_platform_and_online_required(client, item):
@@ -537,3 +543,184 @@ def test_at_least_one_outside_payment_must_be_ticked(owner_client):
     resp = owner_client.post(url, base)
     assert resp.status_code == 200 and b"Tick at least one" in resp.content
     assert owner_client.post(url, {**base, "accept_online": "on"}).status_code == 302
+
+
+def test_owner_preferences_page_has_province_then_city_picker(owner_client):
+    page = owner_client.get(reverse("owner:account_preferences")).content.decode()
+    assert 'id="area-picker"' in page and "/psgc/provinces/" in page and "/psgc/cities/" in page
+    assert "area-picker.js" in page
+
+
+def test_online_payment_inside_the_area_is_an_owner_choice(client, item):
+    s = OrderSettings.for_business(Business.default())
+    assert [v for v, _ in services.assess(s, "delivery", "Dasmariñas City", "Cavite")["pay_options"]] == ["cod"]
+    s.accept_online_local = True
+    s.save()
+    assert [v for v, _ in services.assess(s, "delivery", "Dasmariñas City", "Cavite")["pay_options"]] == ["cod", "online"]
+    assert [v for v, _ in services.assess(s, "pickup", "")["pay_options"]] == ["in_person", "online"]
+    resp = place(client, item, fulfilment="delivery", street="1 Rizal St", city="City of Dasmariñas", payment="online")
+    assert resp.status_code == 302
+    assert Order.objects.get().payment_method == "online"
+
+
+def test_order_page_shows_the_placed_popup_once_with_labels_and_copy_buttons(client, item):
+    resp = place(client, item)
+    page = client.get(resp["Location"]).content.decode()
+    order = Order.objects.get()
+    assert 'id="placed-dialog"' in page and "Order placed!" in page
+    assert "Order number" in page and "Messenger code" not in page and 'data-copy="#pop-ref"' in page and 'data-copy="#order-ref"' in page
+    assert order.reference in page
+    assert 'id="placed-dialog"' not in client.get(resp["Location"]).content.decode()  # only right after checkout
+
+
+def test_item_suggestions_for_shopper_and_owner(client, owner_client, item):
+    found = client.get(sf("item_suggest"), {"q": "bond"}).json()["results"]
+    assert found and found[0]["name"] == "BOND PAPER"
+    assert client.get(sf("item_suggest"), {"q": "zzzz"}).json()["results"] == []
+    assert owner_client.get(reverse("owner:item_suggest"), {"q": "bond"}).json()["results"][0]["name"] == "BOND PAPER"
+
+
+def test_shopper_and_owner_adds_keep_the_unit(client, owner_client, item):
+    resp = place(client, item)
+    order = Order.objects.get()
+    client.post(sf("order_add", order.token), {"item_name": "Red pens", "qty": "3", "unit": "boxes"})
+    added = order.items.get(name="Red pens")
+    assert added.qty == 3 and added.detail == "boxes"
+    owner_client.post(reverse("owner:order_add_item", args=[order.pk]), {"name": "Glue", "qty": "2", "unit": "bottles", "detail": "Big"})
+    assert order.items.get(name="Glue").detail == "Big, bottles"
+
+
+def test_shop_products_get_their_price_and_other_items_wait_for_the_owner(client, owner_client, item):
+    resp = place(client, item)
+    order = Order.objects.get()
+    # a product the shopper picked from the suggestions: priced from the catalog
+    client.post(sf("order_add", order.token), {"item_name": "BOND PAPER", "qty": "2", "unit": "ream", "variant": str(item.pk)})
+    known = order.items.get(name="BOND PAPER", added_by="shopper")
+    assert known.variant_id == item.pk and known.unit_price == Decimal("100.00") and known.line_total == Decimal("200.00")
+    # typing the exact name of a one-size product is enough too
+    client.post(sf("order_add", order.token), {"item_name": "bond paper", "qty": "1"})
+    assert order.items.filter(variant=item, added_by="shopper").count() == 2
+    # something the shop does not have: no price until the owner sets it
+    client.post(sf("order_add", order.token), {"item_name": "Gift wrap", "qty": "1"})
+    unknown = order.items.get(name="Gift wrap")
+    assert unknown.unit_price is None and unknown.variant_id is None
+    page = client.get(sf("order_detail", order.token)).content.decode()
+    assert "Price to be set by the store" in page
+    set_url = reverse("owner:order_item_price", args=[order.pk, unknown.pk])
+    assert owner_client.post(set_url, {f"price_{unknown.pk}": "abc"}).status_code == 302
+    unknown.refresh_from_db()
+    assert unknown.unit_price is None
+    owner_client.post(set_url, {f"price_{unknown.pk}": "45.5"})
+    unknown.refresh_from_db()
+    assert unknown.unit_price == Decimal("45.50")
+    # the owner's own adds: catalog price by default, a typed price wins
+    owner_client.post(reverse("owner:order_add_item", args=[order.pk]), {"name": "BOND PAPER", "qty": "1", "variant": str(item.pk)})
+    assert order.items.filter(added_by="owner", name="BOND PAPER").get().unit_price == Decimal("100.00")
+    owner_client.post(reverse("owner:order_add_item", args=[order.pk]), {"name": "BOND PAPER", "qty": "1", "variant": str(item.pk), "unit_price": "90"})
+    assert order.items.filter(added_by="owner", unit_price=Decimal("90.00")).exists()
+
+
+def test_typed_names_still_find_the_catalog_product(client, owner_client, item):
+    place(client, item)
+    order = Order.objects.get()
+    pack = Variant.objects.create(product=item.product, pack_unit="1 CASE", pack_price=Decimal("900.00"), piece_price=Decimal("2.00"))
+    # case, spacing and a "(1 REAM)" tail do not stop the match; the size in brackets picks the variant
+    client.post(sf("order_add", order.token), {"item_name": "  bond   paper (1 case) ", "qty": "1", "unit": "case"})
+    got = order.items.get(added_by="shopper")
+    assert got.variant_id == pack.pk and got.unit_price == Decimal("900.00") and got.name == "BOND PAPER"
+    # the owner's add works the same way
+    owner_client.post(reverse("owner:order_add_item", args=[order.pk]), {"name": "Bond Paper (1 ream)", "qty": "1", "unit": "ream"})
+    mine = order.items.get(added_by="owner")
+    assert mine.variant_id == item.pk and mine.unit_price == Decimal("100.00")
+    # two sizes and nothing to tell them apart: stays unpriced rather than guessing
+    client.post(sf("order_add", order.token), {"item_name": "BOND PAPER", "qty": "1"})
+    assert order.items.filter(added_by="shopper").exclude(pk=got.pk).get().variant_id is None
+
+
+def test_shopper_confirms_receipt_or_reports_a_problem(client, owner_client, item):
+    place(client, item)
+    order = Order.objects.get()
+    url = sf("order_received", order.token)
+    client.post(url, {"decision": "received"})  # too early: nothing changes
+    order.refresh_from_db()
+    assert order.receipt_state == ""
+    order.status = Order.Status.DELIVERED
+    order.save()
+    page = client.get(sf("order_detail", order.token)).content.decode()
+    assert "Not Received or Problem" in page
+    client.post(url, {"decision": "problem", "reason": ""})  # a reason is needed
+    order.refresh_from_db()
+    assert order.receipt_state == ""
+    assert "Select all items" in client.get(sf("order_detail", order.token)).content.decode()
+    line = order.items.first()
+    client.post(url, {"decision": "problem", "items": [str(line.pk)], "reason": "the box was wet"})
+    order.refresh_from_db()
+    assert order.receipt_state == "problem"
+    assert order.notes.filter(body__contains="Not received:").filter(body__contains=line.name).filter(body__contains="the box was wet").exists()
+    assert "reported a problem" in owner_client.get(reverse("owner:order_detail", args=[order.pk])).content.decode()
+    # the buttons are gone while the store looks into it
+    assert "Not Received or Problem" not in client.get(sf("order_detail", order.token)).content.decode()
+    client.post(url, {"decision": "received"})
+    order.refresh_from_db()
+    assert order.receipt_state == "problem"
+    owner_client.post(reverse("owner:order_problem", args=[order.pk]), {"action": "resolved"})
+    assert "Not Received or Problem" in client.get(sf("order_detail", order.token)).content.decode()
+    client.post(url, {"decision": "received"})
+    order.refresh_from_db()
+    assert order.receipt_state == "received"
+
+
+def test_owner_answers_a_reported_problem(client, owner_client, item):
+    place(client, item)
+    order = Order.objects.get()
+    order.status, order.receipt_state = Order.Status.DELIVERED, "problem"
+    order.save()
+    url = reverse("owner:order_problem", args=[order.pk])
+    page = owner_client.get(reverse("owner:order_detail", args=[order.pk])).content.decode()
+    assert "Send the item again" in page and "Refund" in page
+    owner_client.post(url, {"action": "resend", "note": ""})  # says nothing about what to send: ignored
+    order.refresh_from_db()
+    assert order.receipt_state == "problem"
+    owner_client.post(url, {"action": "resend", "note": "2 notebooks"})
+    order.refresh_from_db()
+    assert order.receipt_state == "resending" and order.notes.filter(body__contains="2 notebooks").exists()
+    order.receipt_state = "problem"
+    order.save()
+    owner_client.post(url, {"action": "refund", "amount": "abc"})
+    order.refresh_from_db()
+    assert order.receipt_state == "problem"
+    owner_client.post(url, {"action": "refund", "amount": "120.5"})
+    order.refresh_from_db()
+    assert order.receipt_state == "refunded" and order.notes.filter(body__contains="120.50").exists()
+    page = client.get(sf("order_detail", order.token)).content.decode()
+    assert "I Got My Refund" in page and "Not Or Problem" not in page and "Not Received or Problem" not in page
+    client.post(sf("order_refund", order.token), {"decision": "notyet"})
+    order.refresh_from_db()
+    assert order.receipt_state == "refunded" and order.notes.filter(body__contains="not received my refund").exists()
+    client.post(sf("order_received", order.token), {"decision": "received"})  # not allowed while a refund is open
+    order.refresh_from_db()
+    assert order.receipt_state == "refunded"
+    client.post(sf("order_refund", order.token), {"decision": "got"})
+    order.refresh_from_db()
+    assert order.receipt_state == "refunddone"
+
+
+def test_paid_online_then_added_items_the_shopper_chooses_how_to_pay(client, owner_client, item):
+    place(client, item)
+    order = Order.objects.get()
+    order.payment_method = "online"
+    order.status, order.confirm_state = Order.Status.PREPARING, Order.Confirm.ACCEPTED
+    order.save()
+    assert not order.needs_extra_payment  # nothing was added
+    OrderItem.objects.create(order=order, name="Glue", qty=1, unit_price=Decimal("5"), added_by=OrderItem.AddedBy.OWNER)
+    order = Order.objects.get()
+    assert order.needs_extra_payment and not order.can_pack
+    page = client.get(sf("order_detail", order.token)).content.decode()
+    assert "How will you pay for the added items?" in page
+    client.post(sf("order_extra_payment", order.token), {"method": "nonsense"})
+    order.refresh_from_db()
+    assert order.extra_payment == ""
+    method = services.assess(OrderSettings.for_business(order.business), order.fulfilment, order.city, order.province)["pay_options"][0][0]
+    client.post(sf("order_extra_payment", order.token), {"method": method})
+    order.refresh_from_db()
+    assert order.extra_payment == method and not order.needs_extra_payment

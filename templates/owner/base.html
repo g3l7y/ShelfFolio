@@ -3,15 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="{% static 'js/list-density.js' %}"></script>
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Owner{% endblock %} | {{ SHOP_NAME }} owner area</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <link href="{% static_v 'css/social-links.css' %}" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="icon" type="image/png" href="{% static 'img/shelffolio-favicon.png' %}">
   <link href="{% static_v 'css/shelffolio.css' %}" rel="stylesheet">
   <link href="{% static_v 'css/popup.css' %}" rel="stylesheet">
+  <link href="{% static_v 'css/owner-shell.css' %}" rel="stylesheet">
+  <link href="{% static_v 'css/owner-polish.css' %}" rel="stylesheet">
+  <link href="{% static_v 'css/responsive.css' %}" rel="stylesheet">
+  <script>try { if (localStorage.getItem("sf-sidebar") === "collapsed") document.documentElement.classList.add("sf-collapsed"); } catch (e) {}</script>
   <script>if (window.HTMLDialogElement) document.documentElement.classList.add("sf-js");</script>
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 </head>
@@ -24,8 +31,8 @@
     <span class="fw-bold">ShelfFolio</span>
   </div>
   <div class="sf-shell">
-    <aside class="sf-sidebar d-none d-lg-flex" aria-label="Main">
-      {% include "owner/_sidebar.html" %}
+    <aside class="sf-sidebar d-none d-xl-flex" aria-label="Main">
+      {% include "owner/_sidebar.html" with show_collapse=True %}
     </aside>
     <div class="offcanvas offcanvas-start sf-offcanvas" tabindex="-1" id="sf-menu" aria-label="Menu">
       <div class="offcanvas-body p-0">
@@ -33,6 +40,10 @@
       </div>
     </div>
     <div class="sf-main">
+      <header class="sf-ownerbar d-none d-xl-flex">
+        <span class="sf-ownerbar-title">{% if business %}{{ business.name }}{% else %}ShelfFolio{% endif %}</span>
+        <span class="sf-ownerbar-label ms-auto">Owner Dashboard</span>
+      </header>
       <main id="main" class="sf-content" tabindex="-1">
         {% for message in messages %}
           <div class="sf-pop-src alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} py-2" data-pop="{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
@@ -55,8 +66,10 @@
   {% if owner_show_connect_prompt %}{% include "owner/_connect_modal.html" %}{% endif %}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   {% if owner_show_connect_prompt %}<script>new bootstrap.Modal(document.getElementById("sf-connect")).show();</script>{% endif %}
+  <script src="{% static_v 'js/owner-shell.js' %}"></script>
   <script src="{% static_v 'js/popup.js' %}"></script>
   <script src="{% static 'js/table-labels.js' %}"></script>
+  <script src="{% static_v 'js/social-links.js' %}"></script>
   <script src="{% static 'js/motion.js' %}" defer></script>
 </body>
 </html>

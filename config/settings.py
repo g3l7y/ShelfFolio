@@ -29,6 +29,11 @@ RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME", default="")
 if RENDER_HOST:
     ALLOWED_HOSTS.append(RENDER_HOST)
 
+# Vercel supplies the deployment hostname for each preview and production build.
+VERCEL_HOST = env("VERCEL_URL", default="")
+if VERCEL_HOST:
+    ALLOWED_HOSTS.append(VERCEL_HOST)
+
 # --- ShelfFolio options -------------------------------------------------
 SHOP_NAME = env("SHOP_NAME")  # name of the original store (Emel James Store)
 DEFAULT_BUSINESS_SLUG = env("DEFAULT_BUSINESS_SLUG", default="emel-james-store")
@@ -59,6 +64,8 @@ if env.bool("BEHIND_HTTPS_PROXY", default=False):
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 if RENDER_HOST:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
+if VERCEL_HOST:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{VERCEL_HOST}")
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 
@@ -115,6 +122,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 # hosted Postgres database (see docs/hosted-data.md). Automated tests never use the hosted one.
 TESTING = "pytest" in sys.modules or sys.argv[1:2] == ["test"]
 DATABASE_URL = env("TEST_DATABASE_URL" if TESTING else "DATABASE_URL", default="")
+if env.bool("VERCEL", default=False) and not TESTING and not DATABASE_URL:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("Set DATABASE_URL to a hosted database on Vercel.")
 LOCAL_DATABASE = {
     "ENGINE": "django.db.backends.sqlite3",
     "NAME": env("DATABASE_PATH", default=str(DATA_DIR / "db.sqlite3")),
@@ -238,14 +249,3 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ShelfFolio <no-reply@localhost>")
 # The public address of the site, used in links inside emails sent when nobody is browsing.
 SITE_URL = env("SITE_URL", default="")
-# Messenger needs an account with Meta. Until it is set
-# up, ShelfFolio records the message and shows a click-to-send link instead.
-META_PAGE_ACCESS_TOKEN = env("META_PAGE_ACCESS_TOKEN", default="")
-# Messenger (Meta Graph API). The webhook needs the app secret and verify token.
-META_PAGE_ID = env("META_PAGE_ID", default="")
-META_APP_SECRET = env("META_APP_SECRET", default="")
-META_VERIFY_TOKEN = env("META_VERIFY_TOKEN", default="")
-META_GRAPH_VERSION = env("META_GRAPH_VERSION", default="v23.0")
-# The approved "utility message" used for updates later than 24h (made by manage.py setup_messenger)
-META_UTILITY_TEMPLATE = env("META_UTILITY_TEMPLATE", default="shelffolio_order_update")
-META_UTILITY_LANGUAGE = env("META_UTILITY_LANGUAGE", default="en")

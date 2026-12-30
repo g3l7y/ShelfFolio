@@ -3,7 +3,7 @@
 {% block title %}Your cart{% endblock %}
 {% block content %}
 <ol class="sf-steps" aria-label="Checkout steps">
-  <li class="is-current">1. Cart</li><li>2. Check out</li>
+  <li class="is-current" data-n="1">Cart</li><li data-n="2">Check out</li>
 </ol>
 <h1 class="sf-page-title">Your Cart{% if cart_count %} <span class="sf-title-count">({{ cart_count }} Item{{ cart_count|pluralize }})</span>{% endif %}</h1>
 {% if not lines %}
@@ -32,6 +32,7 @@
       </a>
       <div class="sf-cart-info">
         <a class="sf-cart-name" href="{% sfurl 'product_detail' prod.slug %}">{{ prod.name }}</a>
+        {% if l.item_note %}<div class="small text-muted">Product note: {{ l.item_note|linebreaksbr }}</div>{% endif %}
         {% if not l.available %}<span class="sf-cart-oos"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> Out of stock. This item can't be checked out.</span>{% endif %}
         {% if l.options|length > 1 %}
         <div class="sf-cart-sub">Variant / Buy as</div>
@@ -44,7 +45,7 @@
           {% if l.options|length > 1 %}
           <label class="visually-hidden" for="opt-{{ forloop.counter }}">Variant or buy-as option for {{ prod.name }}</label>
           <select id="opt-{{ forloop.counter }}" name="option" class="form-select form-select-sm sf-cart-option">
-            {% for o in l.options %}<option value="{{ o.key }}"{% if o.key == l.key %} selected{% endif %}{% if o.out and o.key != l.key %} disabled{% endif %}>{{ o.label }}{% if o.price is not None %} &mdash; {{ o.price|peso }}{% endif %}</option>{% endfor %}
+            {% for o in l.options %}<option value="{{ o.key }}"{% if o.key == l.option_key %} selected{% endif %}{% if o.out and o.key != l.option_key %} disabled{% endif %}>{{ o.label }}{% if o.price is not None %} &mdash; {{ o.price|peso }}{% endif %}</option>{% endfor %}
           </select>
           {% endif %}
           <label class="visually-hidden" for="qty-{{ forloop.counter }}">Quantity for {{ prod.name }}</label>

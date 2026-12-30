@@ -1,8 +1,17 @@
 {% extends "platform/base.html" %}
 {% block title %}Forgot password{% endblock %}
 {% block content %}
-<div class="sf-auth-wrap py-5"><div class="container"><div class="row justify-content-center py-4">
-  <div class="col-12 col-sm-9 col-md-6 col-lg-5 col-xl-4">
+<div class="sf-split">
+  <aside class="sf-split-brand">
+    <div class="sf-split-brand-in">
+      <span class="sf-eyebrow">ShelfFolio</span>
+      <h2>Back in a minute</h2>
+      <p>We will email you a code to reset your password.</p>
+      <ul><li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Fast and secure</span></li><li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Your shop stays exactly as you left it</span></li></ul>
+    </div>
+  </aside>
+  <div class="sf-split-form">
+
     <div class="sf-auth-card">
       <div class="sf-eyebrow">Business owners</div>
       <h1 class="h3 mb-1">Forgot Password</h1>
@@ -17,7 +26,7 @@
             {{ start_form.identifier }}
             {% for e in start_form.identifier.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
           </div>
-          <button class="btn btn-primary w-100" type="submit">Send Me a Code</button>
+          <button class="btn btn-primary w-100" type="submit">Send Code</button>
         </form>
       {% elif stage == 'code' %}
         <p class="text-muted mb-3">Type the 6-digit code we emailed for <strong>{{ ident }}</strong>. It works once and expires in 10 minutes.</p>
@@ -36,7 +45,7 @@
           <input type="hidden" name="identifier" value="{{ ident }}">
           <button class="btn btn-link p-0 small" type="submit" name="action" value="start">Send a new code</button>
           &middot;
-          <button class="btn btn-link p-0 small" type="submit" name="action" value="restart">Use a different account</button>
+          <button class="btn btn-link p-0 small" type="submit" name="action" value="restart">Back</button>
         </form>
       {% else %}
         <p class="text-muted mb-3">Code accepted. Choose your new password.</p>
@@ -56,5 +65,5 @@
       <p class="small text-muted mt-3 mb-0"><a href="{% url 'owner:login' %}">Back to log in</a></p>
     </div>
   </div>
-</div></div></div>
+</div>
 {% endblock %}

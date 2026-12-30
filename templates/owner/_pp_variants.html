@@ -4,7 +4,7 @@
   <div class="pp-var-tools">
     {% if n_review %}
     <form class="pp-form pp-review-form" method="post" action="{% url 'owner:panel_reviewed' product.pk %}" data-structure>
-      {% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Mark {{ n_review }} Needing Review as Reviewed</button>
+      {% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Mark {{ n_review }} Reviewed</button>
     </form>{% endif %}
   </div>
   {% if fb and fb.section == "variants" %}<div class="pp-fb pp-fb-{{ fb.kind }}" role="{% if fb.kind == 'bad' %}alert{% else %}status{% endif %}" aria-live="polite">{% if fb.kind == "ok" %}&#10003; {% endif %}{{ fb.text }}</div>{% endif %}
@@ -13,6 +13,6 @@
   <details class="pp-add pp-add-new" {% if open_add == new_variant.prefix %}open{% endif %}>
     <summary>+ Add a New Variant</summary>
     <p class="small text-muted mt-2 mb-2">Type the variant's name (for example RED or LONG #16) and its first Buy-as option.</p>
-    {% include "owner/_pp_add_form.html" with form=new_variant hide_name=False label="Add This Variant" %}
+    {% include "owner/_pp_add_form.html" with form=new_variant hide_name=False label="Add Variant" %}
   </details>
 </section>

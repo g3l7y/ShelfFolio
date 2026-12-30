@@ -1,22 +1,88 @@
 {% extends "owner/base.html" %}
 {% block title %}Account{% endblock %}
 {% block content %}
-<div class="sf-set">
-  <aside class="sf-set-side" aria-label="Settings">
-    <div class="sf-set-who">
-      <span class="sf-set-avatar" aria-hidden="true">{{ business.name|slice:":1"|upper }}</span>
-      <div><div class="sf-set-eyebrow">Settings</div><strong>{{ business.name|truncatechars:22 }}</strong></div>
-    </div>
-    <nav class="sf-set-tabs">
-      <a href="{% url 'owner:account_details' %}" class="{% if tab == 'details' %}active{% endif %}"{% if tab == 'details' %} aria-current="page"{% endif %}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5"/></svg>Account Details</a>
-      <a href="{% url 'owner:account_credentials' %}" class="{% if tab == 'credentials' %}active{% endif %}"{% if tab == 'credentials' %} aria-current="page"{% endif %}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Account Credentials</a>
-      <a href="{% url 'owner:account_preferences' %}" class="{% if tab == 'preferences' %}active{% endif %}"{% if tab == 'preferences' %} aria-current="page"{% endif %}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h2"/><path d="M10 12h10"/><circle cx="8" cy="12" r="2"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="18" r="2"/></svg>Preferences</a>
-    </nav>
-  </aside>
-  <section class="sf-set-main">{% block account_body %}{% endblock %}</section>
+<div class="set-shell">
+  <header class="sf-pagehead">
+    <h1>Settings</h1>
+    <p class="text-muted mb-0">{{ business.name }}{% if business.email %} &middot; {{ business.email }}{% endif %}</p>
+  </header>
+  <nav class="set-tabs" aria-label="Settings">
+      <a href="{% url 'owner:account_details' %}" class="{% if tab == 'details' %}active{% endif %}"{% if tab == 'details' %} aria-current="page"{% endif %}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5"/></svg> Account Details</a>
+      <a href="{% url 'owner:account_credentials' %}" class="{% if tab == 'credentials' %}active{% endif %}"{% if tab == 'credentials' %} aria-current="page"{% endif %}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Account Credentials</a>
+      <a href="{% url 'owner:account_preferences' %}" class="{% if tab == 'preferences' %}active{% endif %}"{% if tab == 'preferences' %} aria-current="page"{% endif %}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h2"/><path d="M10 12h10"/><circle cx="8" cy="12" r="2"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="18" r="2"/></svg> Preferences</a>
+  </nav>
+  <div class="set-cols">
+    <section class="set-main">{% block account_body %}{% endblock %}</section>
+    <aside class="set-aside" aria-label="Shop summary">
+      <div class="set-prev" aria-label="How your shop looks to shoppers">
+        <div class="set-prev-label"><i class="bi bi-eye"></i> Live preview</div>
+        <div class="mini">
+          <div class="mini-nav"><span class="mini-logo">{{ business.name|slice:":1"|upper }}</span><b>{{ business.name }}</b><i class="bi bi-bag"></i></div>
+          <div class="mini-hero">
+            <h2>{{ business.headline|default:"Your headline appears here" }}</h2>
+            <p>{{ business.intro|default:"A short introduction for your shoppers." }}</p>
+            <span class="mini-cta">Shop Now</span>
+          </div>
+          <div class="mini-grid" aria-hidden="true">
+            <div><span class="mini-img"><i class="bi bi-box-seam"></i></span><em>Sample item</em><u>&#8369;120</u></div>
+            <div><span class="mini-img"><i class="bi bi-pencil"></i></span><em>Sample item</em><u>&#8369;45</u></div>
+            <div><span class="mini-img"><i class="bi bi-journal"></i></span><em>Sample item</em><u>&#8369;80</u></div>
+          </div>
+          <div class="mini-foot"><i class="bi bi-clock"></i> {{ business.open_hours|default:"Opening hours not set" }}</div>
+        </div>
+        <a class="set-prev-btn" href="{% url 'storefront:home' business.slug %}" target="_blank" rel="noopener">View Shop &#8599;</a>
+      </div>
+      <div class="set-check">
+        <b>Shop checklist</b>
+        <ul>
+          <li class="{% if business.email %}done{% endif %}"><i class="bi {% if business.email %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i> Email on file</li>
+          <li class="{% if business.contact_number %}done{% endif %}"><i class="bi {% if business.contact_number %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i> Contact number</li>
+          <li class="{% if business.headline %}done{% endif %}"><i class="bi {% if business.headline %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i> Store headline</li>
+          <li class="{% if business.intro %}done{% endif %}"><i class="bi {% if business.intro %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i> Store introduction</li>
+          <li class="{% if business.open_hours %}done{% endif %}"><i class="bi {% if business.open_hours %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i> Opening hours</li>
+          <li class="{% if business.social_urls %}done{% endif %}"><i class="bi {% if business.social_urls %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i> Social links</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
 </div>
+<script>
+(function () {
+  var cards = [].slice.call(document.querySelectorAll(".set-main .set-card"));
+  if (cards.length < 3) return;
+  var tools = document.createElement("div");
+  tools.className = "set-acc-tools";
+  tools.innerHTML = '<button type="button" class="set-acc-all">Expand all</button>';
+  cards[0].parentNode.insertBefore(tools, cards[0]);
+  function setOpen(c, open) {
+    c.classList.toggle("is-closed", !open);
+    c.querySelector(".set-card-head").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function sync() {
+    var allOpen = cards.every(function (c) { return !c.classList.contains("is-closed"); });
+    tools.firstChild.textContent = allOpen ? "Collapse all" : "Expand all";
+  }
+  cards.forEach(function (c, i) {
+    var h = c.querySelector(".set-card-head");
+    var chev = document.createElement("i");
+    chev.className = "bi bi-chevron-down set-chev"; chev.setAttribute("aria-hidden", "true");
+    h.appendChild(chev);
+    c.classList.add("is-acc"); h.setAttribute("role", "button"); h.tabIndex = 0;
+    setOpen(c, i === 0 || !!c.querySelector(".is-invalid, .text-danger, .sf-field-error, .alert-danger"));
+    function toggle() { setOpen(c, c.classList.contains("is-closed")); sync(); }
+    h.addEventListener("click", function (e) { if (e.target.closest("a")) return; toggle(); });
+    h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  });
+  tools.firstChild.addEventListener("click", function () {
+    var allOpen = cards.every(function (c) { return !c.classList.contains("is-closed"); });
+    cards.forEach(function (c) { setOpen(c, !allOpen); }); sync();
+  });
+  document.addEventListener("invalid", function (e) {
+    var c = e.target.closest && e.target.closest(".set-card");
+    if (c && c.classList.contains("is-closed")) { setOpen(c, true); sync(); }
+  }, true);
+  sync();
+})();
+</script>
 {% block account_extra %}{% endblock %}
 {% endblock %}

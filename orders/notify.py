@@ -1,15 +1,13 @@
 """Notifications for orders, in one place.
 
-A *channel* delivers one message to one person. Three things are always real:
+Three things are always real:
   - the Notifications page of the owner (OwnerNotification),
   - the bell of a logged-in shopper (catalog.Notification),
   - email (Django's mail system: printed in the terminal while developing, SMTP in production).
 
-Messenger (Meta Graph API) is a real sender in
-`orders/channels.py`. It works once its keys are in .env (see docs/messaging-setup.md). Without
-keys, or when a person cannot be reached yet, the attempt is written to OutboundMessage as
-"not connected" and the owner page shows click-to-open links (tel:, sms:, m.me, mailto:), which cost nothing.
-Nothing is ever reported as sent when it was not.
+Nothing is sent through social media: owners and shoppers reach each other with the links they
+paste (Account Details), which just open the other person's profile. Every email attempt is written
+to OutboundMessage as sent, failed or not connected, so nothing is ever reported as sent when it was not.
 """
 
 import logging
@@ -21,24 +19,14 @@ from django.urls import reverse
 from catalog import credentials
 from catalog.models import Notification
 
-from . import channels
-from .models import MessagingContact, OrderSettings, OutboundMessage, OwnerNotification
+from .models import OrderSettings, OutboundMessage, OwnerNotification
 
 log = logging.getLogger(__name__)
 
 SHOPPER_CHANNELS = [
     ("email", "Email"),
-    ("messenger", "Facebook Messenger"),
 ]
 R = OutboundMessage.Result
-
-
-NotConnected = channels.NotConnected
-PROVIDERS = channels.PROVIDERS  # kept so tests can swap a provider
-
-
-def _provider(channel):
-    return channels.provider_for(channel)
 
 
 def _record(business, order, audience, channel, recipient, subject, body, result, detail=""):
@@ -48,34 +36,11 @@ def _record(business, order, audience, channel, recipient, subject, body, result
     )
 
 
-def _contact(business, order, audience, channel):
-    """The linked Messenger contact for the owner or for this order, if there is one."""
-    qs = MessagingContact.objects.filter(business=business, channel=channel, audience=audience)
-    if audience != "shopper":
-        return qs.filter(order__isnull=True).first()
-    contact = qs.filter(order=order).first()
-    if contact is None and order.customer_id:  # a shopper with an account only has to connect once
-        contact = qs.filter(order__customer_id=order.customer_id).first()
-    return contact
-
-
-def _send(business, order, audience, channel, recipient, subject, body, template_params=None):
+def _send(business, order, audience, channel, recipient, subject, body):
     if not recipient:
         return
     try:
-        if channel == "email":
-            send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [recipient], fail_silently=False)
-        elif channel == "messenger":
-            contact = _contact(business, order, audience, channel)
-            provider = _provider(channel)
-            if contact is None:
-                provider.send("", subject, body)  # raises NotConnected with the right reason
-            provider.send(contact.external_id, subject, body, last_inbound_at=contact.last_inbound_at,
-                          template_params=template_params)
-        else:
-            _provider(channel).send(recipient, subject, body)
-    except NotConnected as exc:
-        _record(business, order, audience, channel, recipient, subject, body, R.NOT_CONNECTED, str(exc))
+        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [recipient], fail_silently=False)
     except Exception as exc:  # a mail server being down must never break an order
         log.warning("Could not send %s message: %s", channel, exc)
         _record(business, order, audience, channel, recipient, subject, body, R.FAILED, str(exc))
@@ -96,33 +61,6 @@ def tracking_path(order):
 # ---------------------------------------------------------------- the two audiences
 
 
-def order_details(order):
-    """The items, total and delivery choice as plain lines for a chat message."""
-    lines = []
-    for item in order.active_items:
-        extra = f" ({item.detail})" if item.detail else ""
-        price = f" - PHP {item.shown_total:,.2f}" if item.shown_total is not None else ""
-        lines.append(f"{item.qty} x {item.name}{extra}{price}")
-    if order.grand_total is not None and all(i.price_shown for i in order.active_items):
-        lines.append(f"Total: PHP {order.grand_total:,.2f}")
-    lines.append(order.delivery_label)
-    return "\n".join(lines)
-
-
-def linked(contact, request=None):
-    """Someone just connected their Messenger: answer at once with what they asked for."""
-    business, order = contact.business, contact.order
-    if order is None:
-        body = f"You are connected. New orders for {business.name} will be sent here."
-    else:
-        if order.customer_id and not order.customer.pref_order_messenger:
-            return
-        body = (f"You are connected. We will send updates for your order {order.reference} here.\n\n"
-                f"Status: {order.get_status_display()}\n\n{order_details(order)}\n\n"
-                f"Track your order: {absolute(request, tracking_path(order))}")
-    _send(business, order, contact.audience, contact.channel, "Messenger chat", "Connected", body)
-
-
 def to_owner(order_or_business, title, body, path="", request=None, order=None):
     """Tell the owner: the Notifications page always, then the extra channels they switched on."""
     business = getattr(order_or_business, "business", order_or_business)
@@ -132,12 +70,9 @@ def to_owner(order_or_business, title, body, path="", request=None, order=None):
     subject = f"[{business.name}] {title}"
     if s.notify_email and s.notify_email_to:
         _send(business, order, "owner", "email", s.notify_email_to, subject, text)
-    if channels.meta_configured() and s.notify_messenger and s.messenger_handle:
-        params = [order.reference, title, absolute(request, path)] if order else None
-        _send(business, order, "owner", "messenger", s.messenger_handle, subject, text, params)
 
 
-def to_shopper(order, title, body, request=None, headline=""):
+def to_shopper(order, title, body, request=None):
     """Tell the shopper: bell if they have an account, then the ways they picked at checkout.
 
     Their tracking link always works, whatever they picked.
@@ -164,9 +99,6 @@ def to_shopper(order, title, body, request=None, headline=""):
     email = credentials.current_contact(customer, order.email, "email")
     if "email" in chosen and email:
         _send(order.business, order, "shopper", "email", email, subject, text)
-    if channels.meta_configured() and "messenger" in chosen:
-        params = [order.reference, headline or order.get_status_display(), link]
-        _send(order.business, order, "shopper", "messenger", order.messenger or "Messenger chat", subject, text, params)
 
 
 # ---------------------------------------------------------------- order events
@@ -189,8 +121,7 @@ def status_changed(order, request=None):
 def confirmation_requested(order, request=None):
     added = ", ".join(f"{i.qty} x {i.name}" for i in order.added_items)
     extra = f" The store added: {added}." if added else ""
-    to_shopper(order, f"Please confirm order {order.reference}", f"Your items are ready.{extra} Please open your order and confirm it.", request,
-               headline="Please confirm your order")
+    to_shopper(order, f"Please confirm order {order.reference}", f"Your items are ready.{extra} Please open your order and confirm it.", request)
 
 
 def shopper_decided(order, accepted, reason="", request=None):
@@ -198,6 +129,25 @@ def shopper_decided(order, accepted, reason="", request=None):
         to_owner(order, f"Order {order.reference} confirmed", f"{order.name} confirmed the prepared order. You can set it to Packed.", _owner_path(order), request, order)
     else:
         to_owner(order, f"Order {order.reference} declined", f"{order.name} declined: {reason}", _owner_path(order), request, order)
+
+
+def shopper_received(order, ok, reason="", request=None):
+    if ok:
+        to_owner(order, f"Order {order.reference} received", f"{order.name} confirmed they received the order.", _owner_path(order), request, order)
+    else:
+        to_owner(order, f"Order {order.reference}: a problem", f"{order.name} reported a problem: {reason}", _owner_path(order), request, order)
+
+
+def shopper_refund(order, got, request=None):
+    if got:
+        to_owner(order, f"Order {order.reference}: refund received", f"{order.name} confirmed they got the refund.", _owner_path(order), request, order)
+    else:
+        to_owner(order, f"Order {order.reference}: refund not received", f"{order.name} says the refund has not arrived yet.", _owner_path(order), request, order)
+
+
+def shopper_extra_payment(order, request=None):
+    to_owner(order, f"Order {order.reference}: how they pay for added items",
+             f"{order.name} will pay for the added items by: {order.extra_payment_label}.", _owner_path(order), request, order)
 
 
 def shopper_added(order, what, request=None):
@@ -209,7 +159,7 @@ def shopper_cancelled(order, reason="", request=None):
 
 
 def owner_message(order, text, request=None):
-    to_shopper(order, f"Message about order {order.reference}", text, request, headline="New message from the store")
+    to_shopper(order, f"Message about order {order.reference}", text, request)
 
 
 def contact_received(msg, request=None):

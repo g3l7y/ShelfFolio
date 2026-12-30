@@ -5,7 +5,7 @@
     {% if p.n_review %}<div><span class="pp-chip pp-chip-review">{{ p.n_review }} to review</span></div>{% endif %}</td>
   <td class="small" data-label="Category">{{ p.category.name }}</td>
   <td class="text-end pp-num" data-label="Variants">{{ p.n_variants }}</td>
-  <td data-label="Price">{% if not p.n_variants %}<span class="text-muted">-</span>
+  <td class="pp-price" data-label="Price">{% if not p.n_variants %}<span class="text-muted">-</span>
     {% elif p.price_min is None %}<span class="pp-chip pp-chip-warn">No price yet</span>
     {% elif p.price_min == p.price_max %}<strong>{{ p.price_min|peso }}</strong>
     {% else %}<strong>{{ p.price_min|peso }}</strong> <span class="text-muted">to</span> <strong>{{ p.price_max|peso }}</strong>{% endif %}

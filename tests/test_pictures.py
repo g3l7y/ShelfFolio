@@ -9,7 +9,6 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.urls import reverse
-
 from helpers import sf
 from PIL import Image
 
@@ -91,10 +90,22 @@ def test_pictures_are_resized_to_webp_with_thumbnail():
     assert t.format == "WEBP" and max(t.size) == 320
 
 
-def test_transparent_png_gets_a_white_background():
+def test_transparent_png_keeps_transparent_background():
     img = Image.new("RGBA", (300, 300), (0, 0, 0, 0))
     main, _ = make_versions(img)
-    assert Image.open(io.BytesIO(main)).convert("RGB").getpixel((10, 10))[0] > 240
+    assert Image.open(io.BytesIO(main)).convert("RGBA").getpixel((10, 10))[3] == 0
+
+
+def test_wide_transparent_cutout_keeps_both_ends():
+    img = Image.new("RGBA", (600, 300), (0, 0, 0, 0))
+    for x in range(600):
+        for y in range(140, 160):
+            img.putpixel((x, y), (255, 0, 0, 255))
+    main, _ = make_versions(img)
+    result = Image.open(io.BytesIO(main)).convert("RGBA")
+    assert result.getpixel((10, 300))[3] > 200
+    assert result.getpixel((590, 300))[3] > 200
+    assert result.getpixel((300, 10))[3] == 0
 
 
 @pytest.mark.django_db

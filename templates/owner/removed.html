@@ -13,18 +13,19 @@
 
 <form method="post" action="{% url 'owner:removed_bulk' %}" id="rm-form">
   {% csrf_token %}
-  {% if products or variants %}
+  {% if products.paginator.count or variants.paginator.count %}
   <div class="rm-bar">
     <label class="rm-all"><input type="checkbox" class="rm-box" id="rm-all"> <span>Select All</span></label>
     <span class="small text-muted" id="rm-count" aria-live="polite">0 selected</span>
     <span class="rm-actions">
       <button type="submit" class="btn btn-success" name="action" value="restore">Restore Selected</button>
-      <button type="submit" class="btn btn-danger" name="action" value="delete" data-confirm="Delete the selected items forever? This cannot be undone." data-confirm-title="Delete Forever?" data-confirm-ok="Delete Forever">Delete Selected Forever</button>
+      <button type="submit" class="btn btn-danger" name="action" value="delete" data-confirm="Delete the selected items forever? This cannot be undone." data-confirm-title="Delete Forever?" data-confirm-ok="Delete Forever">Delete</button>
     </span>
   </div>
   {% endif %}
 
-  <h2 class="h6 mt-3">Removed Products ({{ products|length }})</h2>
+  <h2 class="h6 mt-3">Removed Products ({{ products.paginator.count }})</h2>
+  {% include "_pagination.html" with page=products param="products_page" %}
   <ul class="rm-list">
   {% for p in products %}
     <li class="rm-item">
@@ -40,7 +41,9 @@
   {% empty %}<li class="rm-empty">No removed products.</li>{% endfor %}
   </ul>
 
-  <h2 class="h6 mt-4">Removed Variants ({{ variants|length }})</h2>
+  {% include "_pagination.html" with page=products param="products_page" %}
+  <h2 class="h6 mt-4">Removed Variants ({{ variants.paginator.count }})</h2>
+  {% include "_pagination.html" with page=variants param="variants_page" %}
   <ul class="rm-list">
   {% for v in variants %}
     <li class="rm-item">
@@ -55,6 +58,7 @@
     </li>
   {% empty %}<li class="rm-empty">No removed variants.</li>{% endfor %}
   </ul>
+  {% include "_pagination.html" with page=variants param="variants_page" %}
 </form>
 <script>
 (function () {

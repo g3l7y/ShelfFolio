@@ -5,7 +5,6 @@ from django.views.static import serve as serve_media
 from django.views.generic import RedirectView
 
 from catalog import cart_views, customer_views, psgc_views, views, wishlist_views
-from orders import meta_webhook
 from orders import views as order_views
 
 # Pages of one storefront. They live under /shelffolio/<business-slug>/.
@@ -25,7 +24,11 @@ storefront_patterns = [
     path("order/<str:token>/", order_views.order_detail, name="order_detail"),
     path("order/<str:token>/checklist/", order_views.order_print, name="order_print"),
     path("order/<str:token>/add/", order_views.order_add, name="order_add"),
+    path("order-item-suggest/", order_views.item_suggest, name="item_suggest"),
     path("order/<str:token>/confirm/", order_views.order_confirm, name="order_confirm"),
+    path("order/<str:token>/received/", order_views.order_received, name="order_received"),
+    path("order/<str:token>/refund/", order_views.order_refund, name="order_refund"),
+    path("order/<str:token>/extra-payment/", order_views.order_extra_payment, name="order_extra_payment"),
     path("order/<str:token>/cancel/", order_views.order_cancel, name="order_cancel"),
     path("wishlist/", wishlist_views.wishlist_view, name="wishlist"),
     path("wishlist/toggle/", wishlist_views.wishlist_toggle, name="wishlist_toggle"),
@@ -68,7 +71,6 @@ urlpatterns = [
     path("accounts/signup/", RedirectView.as_view(url=reverse_lazy("accounts:signup"))),
     path("accounts/", include("allauth.urls")),
     path("owner/", include("dashboard.urls")),
-    path("webhooks/meta/", meta_webhook.meta_webhook, name="meta_webhook"),
     # Address dropdown lists (province, city, barangay), read from files bundled with the site.
     path("psgc/provinces/", psgc_views.provinces, name="psgc_provinces"),
     path("psgc/cities/", psgc_views.cities, name="psgc_cities"),

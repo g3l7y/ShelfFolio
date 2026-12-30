@@ -53,13 +53,10 @@ def open_checked(file):
     return img
 
 
-def to_rgb(img):
+def to_webp_mode(img):
     img = ImageOps.exif_transpose(img)
     if img.mode in ("RGBA", "LA", "P"):
-        img = img.convert("RGBA")
-        background = Image.new("RGB", img.size, "white")
-        background.paste(img, mask=img.getchannel("A"))
-        return background
+        return img.convert("RGBA")
     return img.convert("RGB")
 
 
@@ -114,8 +111,19 @@ def _webp_bytes(img, size, quality):
 
 
 def make_versions(img, x=0.5, y=0.5, zoom=1.0):
-    """Returns (main_webp_bytes, thumbnail_webp_bytes), both cropped to the card shape."""
-    img = crop_to_card(to_rgb(img), x, y, zoom)
+    """Return card-shaped main and thumbnail WebP images; preserve cutout silhouettes."""
+    img = to_webp_mode(img)
+    # Cutout assets need their full silhouette. Padding with transparency fits wide or tall
+    # arrangements into the square card without chopping off products at the edges.
+    if (
+        img.mode == "RGBA"
+        and img.getchannel("A").getextrema()[0] < 255
+        and (x, y, zoom) == (0.5, 0.5, 1.0)
+    ):
+        side = max(img.size)
+        img = ImageOps.pad(img, (side, side), color=(0, 0, 0, 0))
+    else:
+        img = crop_to_card(img, x, y, zoom)
     return _webp_bytes(img, MAIN_SIZE, 82), _webp_bytes(img, THUMB_SIZE, 78)
 
 
@@ -138,7 +146,7 @@ def _remove(storage, name):
 
 
 def _original_bytes(img):
-    return _webp_bytes(to_rgb(img), ORIGINAL_SIZE, 90)
+    return _webp_bytes(to_webp_mode(img), ORIGINAL_SIZE, 90)
 
 
 def _store_original(field, data, x, y, zoom):

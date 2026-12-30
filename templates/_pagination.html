@@ -1,0 +1,21 @@
+{% load shop_tags %}
+{% if page %}
+{% page_links page param|default:"page" as pager %}
+<div class="sf-pagination">
+  <div class="sf-page-range">Showing {{ pager.first }}–{{ pager.last }} of {{ page.paginator.count }} <span class="sf-page-number">· Page {{ page.number }} of {{ page.paginator.num_pages }}</span></div>
+  {% if page.paginator.num_pages > 1 %}
+  <nav aria-label="List pages" class="sf-page-nav">
+    {% if pager.previous %}<a href="{{ pager.previous }}" aria-label="Previous page">‹ Prev</a>{% endif %}
+    {% for link in pager.links %}
+      {% if link.current %}<span aria-current="page">{{ link.label }}</span>
+      {% elif link.url %}<a href="{{ link.url }}">{{ link.label }}</a>
+      {% else %}<span class="sf-page-gap">{{ link.label }}</span>{% endif %}
+    {% endfor %}
+    {% if pager.next %}<a href="{{ pager.next }}" aria-label="Next page">Next ›</a>{% endif %}
+  </nav>
+  {% endif %}
+  <div class="sf-page-size">Per page
+    {% for size in pager.sizes %}{% if size.current %}<strong>{{ size.label }}</strong>{% else %}<a href="{{ size.url }}">{{ size.label }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}
+  </div>
+</div>
+{% endif %}

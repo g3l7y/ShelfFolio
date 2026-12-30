@@ -4,22 +4,19 @@
 {% block content %}
 <link href="{% static_v 'css/orders.css' %}" rel="stylesheet">
 <link href="{% static_v 'css/popup.css' %}" rel="stylesheet">
+<link href="{% static_v 'css/item-suggest.css' %}" rel="stylesheet">
 <div class="so-wrap">
 <div class="so-bar">
   <a class="sf-btn so-olive sf-btn-sm" href="{% sfurl 'my_orders' %}">&lsaquo; My Orders</a>
   <span class="so-meta">Placed {{ order.created_at|date:"M j, Y g:i A" }}</span>
 </div>
-{% for channel, url in alert_links %}<section class="so-card so-tip">
-  <p><strong>Get {{ channel|title }} updates.</strong> Tap <a class="sf-btn sf-btn-cta sf-btn-sm" href="{{ url }}" target="_blank" rel="noopener">Open {{ channel|title }} and press Send</a> once so we can message you there.</p>
-  <p class="so-meta">If nothing arrives, send the Page this message:</p>
-  <div class="so-copy"><code id="track-msg">{{ messenger_code }}</code>
-    <button type="button" class="ic ic-copy" data-copy="#track-msg" aria-label="Copy the tracking message" title="Copy">{% include "shop/_icon.html" with name="copy" %}</button>
-    <span class="so-copied" role="status" aria-live="polite"></span></div>
-</section>{% endfor %}
 <section class="so-card so-hero">
   <div class="so-banner is-{{ order.status }}">
     <div>
-      <h1 class="sf-page-title">Order {{ order.reference }}</h1>
+      <span class="so-label so-label-light">Order number</span>
+      <h1 class="sf-page-title so-refline"><span id="order-ref">{{ order.reference }}</span>
+        <button type="button" class="ic ic-copy" data-copy="#order-ref" aria-label="Copy the order number" title="Copy order number">{% include "shop/_icon.html" with name="copy" %}</button>
+        <span class="so-copied" role="status" aria-live="polite"></span></h1>
       <p>{{ order.headline }}</p>
       {% if not order.is_final %}<small>{{ order.delivery_label }} &middot; {{ order.estimate }}</small>{% endif %}
     </div>
@@ -28,15 +25,65 @@
   {% include "shop/_order_steps.html" with o=order %}
 </section>
 
+{% if order.status == 'delivered' and order.receipt_state == 'problem' %}
+<div class="so-confirm" role="region" aria-label="Your problem was sent">
+  <span class="so-confirm-tag">Sent to the store</span>
+  <h2 class="h5">The store is looking into your problem</h2>
+  <p class="mb-0">You will get a message here when the store decides what to do. Then you can confirm.</p>
+</div>
+{% elif order.status == 'delivered' and order.receipt_state == 'refunded' %}
+<div class="so-confirm" role="region" aria-label="Your refund">
+  <span class="so-confirm-tag">Refund</span>
+  <h2 class="h5">Your refund is on the way</h2>
+  {% if order.last_owner_note %}<p>{{ order.last_owner_note }}</p>{% endif %}
+  <p class="so-meta">When the money reaches you, press I Got My Refund. If it has not arrived yet, press Not Yet and the store will be told.</p>
+  <div class="so-confirm-actions">
+    <form method="post" action="{% sfurl 'order_refund' order.token %}" class="d-inline">{% csrf_token %}<input type="hidden" name="decision" value="got"><button class="sf-btn so-ok" type="submit">I Got My Refund</button></form>
+    <form method="post" action="{% sfurl 'order_refund' order.token %}" class="d-inline">{% csrf_token %}<input type="hidden" name="decision" value="notyet"><button class="sf-btn sf-btn-danger" type="submit">Not Yet</button></form>
+  </div>
+</div>
+{% elif order.status == 'delivered' and order.receipt_state == 'refunddone' %}<div class="alert alert-success">You confirmed you got your refund. Thank you!</div>
+{% elif order.status == 'delivered' and order.receipt_state != 'received' %}
+<div class="so-confirm" role="region" aria-label="Did you get your order?">
+  <span class="so-confirm-tag">Action needed</span>
+  <h2 class="h5">{% if order.is_pickup %}Did you pick up everything?{% else %}Did you receive your order?{% endif %}</h2>
+  {% if order.receipt_state == 'problem' %}<p>You told the store about a problem. They will get back to you. Once it is sorted out, you can still confirm below.</p>{% elif order.receipt_state == 'resolved' %}<p>The store marked your problem as resolved. Read their message below, then press Received if everything is fine now.</p>{% elif order.receipt_state == 'resending' %}<p>The store is sending the item again. Press Received once it arrives.</p>{% else %}<p>Please tell the store whether everything arrived. If an item is missing or something is wrong, press Not Received or Report a Problem.</p>{% endif %}
+  <div class="so-confirm-actions">
+    <form method="post" action="{% sfurl 'order_received' order.token %}" class="d-inline">{% csrf_token %}
+      <input type="hidden" name="decision" value="received"><button class="sf-btn so-ok" type="submit">Received</button></form>
+    <details><summary class="sf-btn sf-btn-danger">Not Received or Problem</summary>
+      <form method="post" action="{% sfurl 'order_received' order.token %}" class="mt-2">{% csrf_token %}
+        <input type="hidden" name="decision" value="problem">
+        <p class="fw-bold mb-1">Which items did you not receive?</p>
+        <label class="so-pick so-pick-all"><input type="checkbox" id="rp-all"> <span>Select all items</span></label>
+        {% for i in order.active_items %}<label class="so-pick"><input type="checkbox" name="items" value="{{ i.pk }}" class="rp-item"> <span>{{ i.qty }} &times; {{ i.name }}{% if i.detail %} <small>({{ i.detail }})</small>{% endif %}</span></label>{% endfor %}
+        <label class="form-label mt-2" for="rproblem">Anything else to tell the store? (optional if you picked items)</label>
+        <textarea id="rproblem" name="reason" rows="2" class="form-control mb-2" maxlength="2000" placeholder="For example: the box was damaged"></textarea>
+        <script>
+        (function () {
+          var all = document.getElementById("rp-all"), items = document.querySelectorAll(".rp-item");
+          all.addEventListener("change", function () { items.forEach(function (c) { c.checked = all.checked; }); });
+          items.forEach(function (c) { c.addEventListener("change", function () { all.checked = Array.prototype.every.call(items, function (x) { return x.checked; }); }); });
+        })();
+        </script>
+        <button class="sf-btn sf-btn-danger" type="submit">Send to the Store</button>
+      </form>
+    </details>
+  </div>
+</div>
+{% elif order.status == 'delivered' %}<div class="alert alert-success">You confirmed you got your order. Thank you!</div>
+{% endif %}
 {% if order.confirm_state == 'requested' and order.status == 'preparing' %}
-<div class="sf-confirm-box" role="region" aria-label="Please confirm your order">
+<div class="sf-confirm-box so-confirm" role="region" aria-label="Please confirm your order">
+  <span class="so-confirm-tag">Action needed</span>
   <h2 class="h5">Please Confirm Your Order</h2>
   <p>The store prepared these items. {% if order.added_items %}<strong>The store added to your order:</strong>
     {% for i in order.added_items %}{{ i.qty }} &times; {{ i.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
     Please confirm that you want {% if order.added_items|length == 1 %}this{% else %}these{% endif %} included.{% else %}Please check the list below and confirm.{% endif %}</p>
+  <div class="so-confirm-actions">
   <form method="post" action="{% sfurl 'order_confirm' order.token %}" class="d-inline">{% csrf_token %}
-    <input type="hidden" name="decision" value="accept"><button class="sf-btn so-ok" type="submit">Confirm My Order</button></form>
-  <details class="mt-3"><summary class="sf-btn sf-btn-danger">Decline</summary>
+    <input type="hidden" name="decision" value="accept"><button class="sf-btn so-ok" type="submit">Confirm</button></form>
+  <details><summary class="sf-btn sf-btn-danger">Decline</summary>
     <form method="post" action="{% sfurl 'order_confirm' order.token %}" class="mt-2">{% csrf_token %}
       <input type="hidden" name="decision" value="decline">
       <label class="form-label" for="reason">Why are you declining? (required)</label>
@@ -44,9 +91,20 @@
       <button class="sf-btn sf-btn-danger" type="submit">Decline and Send Reason</button>
     </form>
   </details>
+  </div>
 </div>
 {% elif order.confirm_state == 'declined' and order.status == 'preparing' %}
 <div class="alert alert-warning">You declined the prepared order. The store will review your message and get back to you.</div>
+{% elif order.needs_extra_payment %}
+<div class="so-confirm" role="region" aria-label="How to pay for the added items">
+  <span class="so-confirm-tag">Action needed</span>
+  <h2 class="h5">How will you pay for the added items?</h2>
+  <p>You already paid for your first order online. The items added to it are new, so please choose how you will pay for them.</p>
+  <form method="post" action="{% sfurl 'order_extra_payment' order.token %}">{% csrf_token %}
+    {% for value, label in extra_pay_options %}<label class="so-pick"><input type="radio" name="method" value="{{ value }}" required> <span>{{ label }}</span></label>{% endfor %}
+    <button class="sf-btn so-ok mt-2" type="submit">Continue</button>
+  </form>
+</div>
 {% elif order.confirm_state == 'accepted' and order.status == 'preparing' %}
 <div class="alert alert-success">You confirmed your order. The store will pack it next.</div>
 {% endif %}
@@ -63,9 +121,9 @@
     {% for i in order.active_items %}{% include "shop/_order_item.html" %}{% endfor %}
   </ul>
   <dl class="so-sums">
-    {% if order.items_total is not None and order.all_priced %}<dt>Items total</dt><dd>{{ order.items_total|peso }}</dd>{% endif %}
-    {% if not order.is_pickup %}<dt>Delivery fee</dt><dd>{% if order.delivery_fee is None %}The store will tell you{% elif order.delivery_fee %}{{ order.delivery_fee|peso }}{% else %}Free{% endif %}</dd>{% endif %}
-    {% if order.grand_total is not None %}<dt class="is-grand">Total to pay</dt><dd class="is-grand">{{ order.grand_total|peso }}</dd>{% endif %}
+    {% if order.items_total is not None and order.all_priced %}<dt>Items Total</dt><dd>{{ order.items_total|peso }}</dd>{% endif %}
+    {% if not order.is_pickup %}<dt>Delivery Fee</dt><dd>{% if order.delivery_fee is None %}The store will tell you{% elif order.delivery_fee %}{{ order.delivery_fee|peso }}{% else %}Free{% endif %}</dd>{% endif %}
+    {% if order.grand_total is not None %}<dt class="is-grand">Total to Pay</dt><dd class="is-grand">{{ order.grand_total|peso }}</dd>{% endif %}
     <dt>Payment</dt><dd>{{ order.payment_label }}</dd>
   </dl>
   {% if order.payment_method == 'online' or order.payment_note %}<p class="so-meta so-pad">{% if order.payment_method == 'online' %}Wait for the store to message you the payment details; nothing is charged on this website. {% endif %}{{ order.payment_note }}</p>{% endif %}
@@ -80,21 +138,20 @@
 <section class="so-card">
   <h2>Contact the Store</h2>
   <div class="so-pad">
+    <p class="so-contact-note">Questions about this order? Reach the store here.</p>
     <div class="so-icons">
       {% if business.contact_number %}<a class="ic ic-call" href="tel:{{ business.contact_number|cut:' '|cut:'-' }}" title="Call {{ business.contact_number }}" aria-label="Call {{ business.contact_number }}">{% include "shop/_icon.html" with name="call" %}</a>{% endif %}
       {% include "shop/_contact_icons.html" with links=business.contact_links %}
       <a class="ic ic-chat" href="{% sfurl 'contact' %}" title="Message the owner" aria-label="Message the owner">{% include "shop/_icon.html" with name="chat" %}</a>
     </div>
-    {% for n in order.notes.all %}
-      <div class="sf-note-box{% if n.who == 'owner' %} from-owner{% endif %}"><small>{{ n.get_who_display }}{% if n.who == 'shopper' %} (you){% endif %} &middot; {{ n.created_at|date:"M j, g:i A" }}</small><div>{{ n.body|linebreaksbr }}</div></div>
-    {% endfor %}
     {% if order.shopper_can_edit %}
     <details class="so-add"><summary class="sf-btn sf-btn-dark sf-btn-sm">+ Add an item or note</summary>
     <form method="post" action="{% sfurl 'order_add' order.token %}" class="mt-3">{% csrf_token %}
       <p class="so-meta">You can add until the store has your confirmation. The store can add items that aren't in the shop too.</p>
-      <div class="row g-2 mb-2">
-        <div class="col-8"><label class="form-label" for="item_name">Item to add</label><input id="item_name" name="item_name" maxlength="200" class="form-control"></div>
-        <div class="col-4"><label class="form-label" for="qty">Quantity</label><input id="qty" name="qty" type="number" min="1" max="999" value="1" class="form-control"></div>
+      <div class="ai-grid mb-2">
+        <div><label for="item_name">Item name</label><input id="item_name" name="item_name" maxlength="200" class="form-control" placeholder="Start typing, e.g. Notebook" data-suggest-url="{% sfurl 'item_suggest' %}" data-variant-target="#item_variant"><input type="hidden" name="variant" id="item_variant"></div>
+        <div><label for="qty">Quantity</label><input id="qty" name="qty" type="number" min="1" max="999" value="1" class="form-control" inputmode="numeric"></div>
+        <div><label for="unit">Unit</label><input id="unit" name="unit" maxlength="40" class="form-control" list="item-units" placeholder="Pick or type" autocomplete="off" data-after-suggest></div>
       </div>
       <label class="form-label" for="note">Note</label><textarea id="note" name="note" rows="2" maxlength="2000" class="form-control mb-2"></textarea>
       <button class="sf-btn sf-btn-cta" type="submit">Add to My Order</button>
@@ -102,6 +159,17 @@
     </details>
     {% elif not order.is_final %}<p class="so-meta mb-0 mt-2">This order is confirmed or packed, so it can't be changed. You can place a new order.</p>{% endif %}
   </div>
+</section>
+
+<section class="so-card">
+  <details class="so-fold" open>
+  <summary><h2>Notes and Messages ({{ order.notes.all|length }})</h2></summary>
+  <div class="so-pad so-notes">
+    {% for n in order.notes.all %}
+      <div class="so-note is-{{ n.who }}"><div class="so-note-head"><strong>{% if n.who == 'shopper' %}You{% elif n.who == 'owner' %}The store{% else %}{{ n.get_who_display }}{% endif %}</strong><span>{{ n.created_at|date:"M j, g:i A" }}</span></div><div>{{ n.body|linebreaksbr }}</div></div>
+    {% empty %}<p class="so-meta mb-0">No notes or messages yet.</p>{% endfor %}
+  </div>
+  </details>
 </section>
 
 {% if order.shopper_can_cancel %}
@@ -114,7 +182,28 @@
 {% endif %}
 <p class="so-meta mt-3">Keep this page's link. Anyone with the link can see this order, so don't share it publicly.</p>
 </div>
+{% if just_placed %}
+<dialog class="so-placed" id="placed-dialog" aria-labelledby="placed-title">
+  <div class="so-placed-head"><span class="so-placed-tick" aria-hidden="true">&#10003;</span>
+    <h2 id="placed-title">Order placed!</h2>
+    <p>Thank you, {{ order.name }}. The store has your order and is now processing it.</p></div>
+  <div class="so-placed-body">
+    <div class="so-placed-row"><span class="so-label">Order number</span>
+      <div class="so-copy"><code class="so-refbig" id="pop-ref">{{ order.reference }}</code>
+        <button type="button" class="ic ic-copy" data-copy="#pop-ref" aria-label="Copy the order number" title="Copy">{% include "shop/_icon.html" with name="copy" %}</button>
+        <span class="so-copied" role="status" aria-live="polite"></span></div>
+      <p class="so-meta">To check on your order here on the website, use this number <em>or</em> your mobile number on the <a href="{% sfurl 'my_orders' %}">My Orders</a> page.</p></div>
+    {% if follow_links %}<div class="so-placed-row so-placed-msg"><span class="so-label">Message or follow us</span>
+      <p class="so-meta">Tap an icon to open our page.</p>
+      <div class="so-icons">{% include "shop/_contact_icons.html" with links=follow_links %}</div></div>{% endif %}
+  </div>
+  <form method="dialog" class="so-placed-foot"><button class="sf-btn sf-btn-cta" autofocus>View my order</button></form>
+</dialog>
+<script>(function () { var d = document.getElementById("placed-dialog"); if (d && d.showModal) d.showModal(); else if (d) d.setAttribute("open", ""); })();</script>
+{% endif %}
 <script src="{% static_v 'js/popup.js' %}"></script>
+<script src="{% static_v 'js/item-suggest.js' %}"></script>
+<datalist id="item-units"><option value="Piece"><option value="Pieces"><option value="Pack"><option value="Packs"><option value="Dozen"><option value="Box"><option value="Boxes"><option value="Ream"><option value="Reams"><option value="Bundle"><option value="Set"><option value="Roll"><option value="Bottle"><option value="Case"><option value="Sack"></datalist>
 <script>
 document.addEventListener("click", function (e) {
   var btn = e.target.closest("[data-copy]");

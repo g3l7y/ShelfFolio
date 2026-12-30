@@ -35,10 +35,11 @@
       <label class="stk-selectall"><input class="stk-check" type="checkbox" id="cl-all"> <span>Select All</span></label>
       <span class="small text-muted" id="cl-selected" aria-live="polite">0 selected</span>
       <span class="stk-bar-actions">
-        <button type="submit" name="action" value="done" class="btn btn-success">Mark as Done</button>
+        <button type="submit" name="action" value="done" class="btn btn-success">Done</button>
         <button type="submit" name="action" value="delete" class="btn btn-outline-danger" data-confirm="Delete the selected checklists? This cannot be undone." data-confirm-title="Delete Checklists?" data-confirm-ok="Delete">Delete</button>
       </span>
     </form>
+    {% include "_pagination.html" with page=lists_page %}
     <div class="stk-body" id="cl-lists">
       {% for entry in lists %}{% with lst=entry.list %}
       <details class="cl{% if lst.is_done %} is-done{% endif %}" {% if focus == lst.pk|stringformat:"d" or forloop.first and not lst.is_done %}open{% endif %} data-list="{{ lst.pk }}">
@@ -48,7 +49,7 @@
           <span class="cl-meta"><span class="cl-prog" data-total="{{ entry.total }}">{{ entry.checked }} of {{ entry.total }} bought</span>
             {% if lst.is_done %}<span class="cl-badge">Done</span>{% endif %}</span>
           <span class="cl-icons">
-            <button type="submit" form="cl-one-{{ lst.pk }}" name="action" value="{% if lst.is_done %}undone{% else %}done{% endif %}" class="cl-ico cl-ico-done{% if lst.is_done %} is-on{% endif %}" aria-pressed="{% if lst.is_done %}true{% else %}false{% endif %}" title="{% if lst.is_done %}Mark as Not Done{% else %}Mark as Done{% endif %}" aria-label="{% if lst.is_done %}Mark as Not Done{% else %}Mark as Done{% endif %}: {{ lst.name }}">
+            <button type="submit" form="cl-one-{{ lst.pk }}" name="action" value="{% if lst.is_done %}undone{% else %}done{% endif %}" class="cl-ico cl-ico-done{% if lst.is_done %} is-on{% endif %}" aria-pressed="{% if lst.is_done %}true{% else %}false{% endif %}" title="{% if lst.is_done %}Mark as Not Done{% else %}Done{% endif %}" aria-label="{% if lst.is_done %}Mark as Not Done{% else %}Done{% endif %}: {{ lst.name }}">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
             <button type="submit" form="cl-one-{{ lst.pk }}" name="action" value="delete" class="cl-ico cl-ico-del" title="Delete" aria-label="Delete: {{ lst.name }}" data-confirm="Delete the checklist from {{ lst.name }}? This cannot be undone." data-confirm-title="Delete Checklist?" data-confirm-ok="Delete">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
@@ -107,6 +108,7 @@
         {% if page.paginator.num_pages > 1 %}<button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="stk-pick-all">Select all {{ shown_count }} items in this list</button>{% endif %}</div>
     </form>
 
+    {% include "owner/_pager.html" %}
     <ul class="stk-list" id="stk-list">
     {% for v in page %}
       <li class="stk-item{% if tab == 'out' %} is-out{% endif %}" id="row-{{ v.pk }}" data-id="{{ v.pk }}">
@@ -139,9 +141,9 @@
       </li>
     {% endfor %}
     </ul>
-    <div class="stk-emptybox" id="stk-empty"{% if page|length %} hidden{% endif %}>{% if tab == 'low' %}Nothing is running low.{% else %}Nothing is out of stock.{% endif %}{% if q or selected_category %} Try clearing the search.{% endif %}</div>
     {% include "owner/_pager.html" %}
-{% endif %}
+    <div class="stk-emptybox" id="stk-empty"{% if page|length %} hidden{% endif %}>{% if tab == 'low' %}Nothing is running low.{% else %}Nothing is out of stock.{% endif %}{% if q or selected_category %} Try clearing the search.{% endif %}</div>
+    {% endif %}
   </div>
 </div>
 <script src="{% static_v 'js/stocks.js' %}" defer></script>
