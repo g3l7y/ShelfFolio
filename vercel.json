@@ -1,0 +1,16 @@
+{
+  "services": {
+    "shelffolio": {
+      "root": "."
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "type": "service",
+        "service": "shelffolio"
+      }
+    }
+  ]
+}
