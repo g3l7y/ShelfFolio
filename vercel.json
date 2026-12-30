@@ -1,7 +1,8 @@
 {
   "services": {
     "shelffolio": {
-      "root": "."
+      "root": ".",
+      "entrypoint": "config.wsgi:application"
     }
   },
   "rewrites": [
