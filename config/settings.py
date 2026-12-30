@@ -21,6 +21,10 @@ environ.Env.read_env(BASE_DIR / ".env")
 DATA_DIR = Path(env("DATA_DIR", default=str(BASE_DIR)))
 
 SECRET_KEY = env("SECRET_KEY")
+if env.bool("VERCEL", default=False) and len(SECRET_KEY) < 50:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("Use a random SECRET_KEY of at least 50 characters on Vercel.")
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
